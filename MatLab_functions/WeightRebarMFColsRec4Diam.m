@@ -1,0 +1,19 @@
+function WsRebarCol=WeightRebarMFColsRec4Diam(nb4UCol,nb4LCol,db4,ws,Hcol,fcu)
+    
+    nb2Cut=nb4UCol-nb4LCol;
+    
+    Ldb=anchorBondLenCols(fcu,db4);
+    
+    Wnb2Cut=(nb2Cut(1)*db4(1)^2*pi/4*(0.5*Hcol+Ldb(1))+...
+             nb2Cut(2)*db4(2)^2*pi/4*(0.5*Hcol+Ldb(2))+...
+             nb2Cut(3)*db4(3)^2*pi/4*(0.5*Hcol+Ldb(3))+...
+             nb2Cut(4)*db4(4)^2*pi/4*(0.5*Hcol+Ldb(3)))*ws;
+        
+    AsUCol=nb4UCol(1)*db4(1)^2*pi/4+...
+           nb4UCol(2)*db4(2)^2*pi/4+...
+           nb4UCol(3)*db4(3)^2*pi/4+...
+           nb4UCol(4)*db4(4)^2*pi/4;
+    Wnbkeep=AsUCol*Hcol(1)*ws;
+    
+    WsRebarCol=Wnbkeep+Wnb2Cut;
+end
