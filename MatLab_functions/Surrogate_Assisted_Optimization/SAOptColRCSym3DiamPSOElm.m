@@ -1,7 +1,7 @@
 function [bestPerformance,bestWeight,bestdbc,bestnb3,bestCS,bestCostRebar,...
 sepRebarXY,bestcxy,bestMr,bestEff,bestDiagram,bestDistrRebar,bestlistDiamRebar,...
 isfeasible]=SAOptColRCSym3DiamPSOElm(b,h,Hc,fcu,Ccx,Ccy,fy,rebarAvailable,...
-loadConditions,pmin,pmax,ws,ucfactors,WfaConstr,Ao3Cols,Convplt,colNo)
+loadConditions,pmin,pmax,ws,ucfactors,WfaConstr,AoCols,Convplt,colNo)
             
 ncols=length(Hc);
 WND=WfaConstr(1);
@@ -20,9 +20,8 @@ inertiaWeight=1.3;
 betaPSO=0.99;
 
 
-numberOfParticles=15;
-numberOfDimensionSpace=2;
-niter=20;
+numberOfParticles=25;
+niter=30;
 
 %% Construction performance
 ucwire=ucfactors(1);
@@ -46,11 +45,12 @@ bpxy=max(b)-2*Ccx-2*dvs-2*sepMinDbmin-2*dbmin;
 nbmaxY=(bpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
 nbmaxX=(bpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
 
-xmax=[ndiam,ndiam];
-xmin=[1,1];
+xmax=[ndiam,ndiam,ndiam,nbmaxX,nbmaxY];
+xmin=[1,1,1,0,0];
 
 maxVelocity=(xmax-xmin)./dt;
 
+numberOfDimensionSpace=length(xmax);
 %% Generate position and velocity vector of each particle
 PositionMatrix=zeros(numberOfParticles,numberOfDimensionSpace);
 velocityMatrix=zeros(numberOfParticles,numberOfDimensionSpace);
@@ -82,56 +82,71 @@ for iter=1:niter
         position=PositionMatrix(i,:);
         
         nb1=4;
-        db2=rebarAvailable(position(1),2);
-        db3=rebarAvailable(position(2),2);
-        
-        db0=sqrt(Ao3Cols(1,1)/pi);
-        db1=assignDbAvailable(rebarAvailable,db0);
+        db1=rebarAvailable(position(1),2);
+        db2=rebarAvailable(position(2),2);
+        db3=rebarAvailable(position(3),2);
         
         ab1=db1^2*pi/4;
         ab2=db2^2*pi/4;
         ab3=db3^2*pi/4;
-        nb2=ceil((Ao3Cols(1,2)/2)/ab2);
-        nb3=ceil((Ao3Cols(1,3)/2)/ab3);
+        nb2=position(4);
+        nb3=position(5);
 
         nb=nb1+2*nb2+2*nb3;
         dbc(i,:)=[db1,db2,db3];
         nbc(i,:)=[nb1,nb2,nb3];
-        [sepMin(i,1),~]=sepMinMaxHK13(max(dbc(i,:)),20,0);
         
-        %% Objective function
         As(i,1)=4*ab1+2*nb2*ab2+2*nb3*ab3;
-        Ws(i,1)=WeightRebarMFColsRecElm(nbc(i,:),dbc(i,:),ws,Hc,fcu,ncols,colNo);
         performance(i,1)=As(i,1);
         
-        [distrRebar{i},barDiamList{i},sephor1(i,1),sepver1(i,1)]=...
-            distrRebarSym3Cols(b,h,[Ccx,Ccy],nb,nb2,nb3,db1,db2,db3,dvs);
-        
-        [tabEff,iloadmax,maxLoadCondition,maxgamma,diagram{i},...
-        rotdispositionRebar,rotSection,NeutrAx(i,1)]=multiDiagAxisColRecSym3Diam...
-        (b,h,loadConditions,dbc(i,:),80,fy,fcu,Es,4,nb2,nb3,distrRebar{i});
+        [sepMin(i,1),sepMax(i,1)]=sepMinMaxColsHK13(max(dbc(i,:)),20);
+        if As(i,1)>=AoCols
 
-        Eff(i,1)=tabEff(iloadmax,5);
-        Pr(i,1)=tabEff(iloadmax,3);
-        Mr(i,1)=tabEff(iloadmax,4);
-        
-        %% Constructability metric
-        [CS(i,1),CS1,CS2]=CSRebarSingleColsRec3DSym(dbc(i,:),max(rebarAvailable(:,2)),nb2,nb3,...
-            nbmaxX,nbmaxY,WND,WNB,WDS,WNC);
-                        
-        UCost=UCostRebarPrefab1(ucwire,uclinks,ucrebar,quantwire,quantlinks,...
-                              ucManCutBend,ucLorry,quantLorry,perfManCutBend*CS1,...
-                              ucManTyeAssem,perfManTyeAssem*CS2);
-        CostRebar(i,1)=UCost*Ws(i,1); 
-    end
-    
-    for i=1:numberOfParticles
+            %% Objective function
+            Ws(i,1)=WeightRebarMFColsRecElm(nbc(i,:),dbc(i,:),ws,Hc,fcu,ncols,colNo);
+            
+            [distrRebar{i},barDiamList{i},sephor1(i,1),sepver1(i,1)]=...
+                distrRebarSym3Cols(b,h,[Ccx,Ccy],nb,nb2,nb3,db1,db2,db3,dvs);
+
+            [tabEff,iloadmax,maxLoadCondition,maxgamma,diagram{i},...
+            rotdispositionRebar,rotSection,NeutrAx(i,1)]=multiDiagAxisColRecSym3Diam...
+            (b,h,loadConditions,dbc(i,:),80,fy,fcu,Es,4,nb2,nb3,distrRebar{i});
+
+            Eff(i,1)=tabEff(iloadmax,5);
+            Pr(i,1)=tabEff(iloadmax,3);
+            Mr(i,1)=tabEff(iloadmax,4);
+
+            %% Constructability metric
+            [CS(i,1),CS1,CS2]=CSRebarSingleColsRec3DSym(dbc(i,:),max(rebarAvailable(:,2)),nb2,nb3,...
+                nbmaxX,nbmaxY,WND,WNB,WDS,WNC);
+
+            UCost=UCostRebarPrefab1(ucwire,uclinks,ucrebar,quantwire,quantlinks,...
+                                  ucManCutBend,ucLorry,quantLorry,perfManCutBend*CS1,...
+                                  ucManTyeAssem,perfManTyeAssem*CS2);
+            CostRebar(i,1)=UCost*Ws(i,1); 
+        else
+            
+            Ws(i,1)=1e10;
+            diagram{i}=[];
+            NeutrAx(i,1)=0;
+            Eff(i,1)=0;
+            Mr(i,1)=0;
+            CS(i,1)=0;
+            barDiamList{i}=[];
+            distrRebar{i}=[];
+            sephor1(i,1)=0;
+            sepver1(i,1)=0;
+            CostRebar(i,1)=0;
+            
+        end
         if all([performance(i)<bestPerformance, ...
                 b*h*pmin<=As(i,1), ...
                 As(i,1)<=b*h*pmax,...
                 Eff(i,1)<1, ... 
                 sephor1(i,1)>=sepMin(i,1), ...
-                sepver1(i,1)>=sepMin(i,1)])
+                sepver1(i,1)>=sepMin(i,1), ... 
+                sephor1(i,1)<=sepMax(i,1), ...
+                sepver1(i,1)<=sepMax(i,1)])
             
             bestPerformance=performance(i);
             bestPosition=PositionMatrix(i,:);
@@ -249,23 +264,5 @@ if isfeasible==0
     bestDistrRebar=[];
     sepRebarXY=0;
     bestCostRebar=0;
-    bestRotSec=[];
-    bestRotRebar=[];
 end
-end
-
-function db=assignDbAvailable(rebarAvailable,db0)
-
-    nd=size(rebarAvailable,1);
-    if db0<rebarAvailable(1,2)
-        db=rebarAvailable(1,2);
-    elseif db0>rebarAvailable(nd,2)
-        db=rebarAvailable(nd,2);
-    end
-    
-    for i=1:nd-1
-        if all([rebarAvailable(i+1,2)>=db0,rebarAvailable(i,2)<=db0])
-            db=rebarAvailable(i,2);
-        end
-    end
 end

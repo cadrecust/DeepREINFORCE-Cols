@@ -67,7 +67,7 @@ for i=1:ndiam
         nb=nb1+2*nb2+2*nb3;
         dbc(k,:)=[db1,db2,db3];
         nbc(k,:)=[nb1,nb2,nb3];
-        [sepMin(k,1),~]=sepMinMaxHK13(max(dbc(k,:)),20,0);
+        [sepMin(k,1),sepMax(k,1)]=sepMinMaxColsHK13(max(dbc(k,:)),20);
         
         %% Objective function
         As(k,1)=4*ab1+2*nb2*ab2+2*nb3*ab3;
@@ -99,7 +99,9 @@ for i=1:ndiam
                 As(k,1)<=b*h*pmax,...
                 Eff(k,1)<1, ... 
                 sephor1(k,1)>=sepMin(k,1), ...
-                sepver1(k,1)>=sepMin(k,1)])
+                sepver1(k,1)>=sepMin(k,1), ... 
+                sephor1(k,1)<=sepMax(k,1), ...
+                sepver1(k,1)<=sepMax(k,1)])
 
             bestPerformance=performance(k);
             bestPosition=ComboMatrix(k,:);

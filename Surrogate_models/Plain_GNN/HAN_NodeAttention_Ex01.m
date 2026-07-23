@@ -54,20 +54,20 @@ nSubBatches=4;
 
 classRebarTrain=1;
 [dsTrain1,muYClasses1,sigsqYClasses1,XTestPIGNN1,TValidation1,XValidationPIGNN1,...
-labelsTest1,AValidation1,ATest1,dataAsTest1,AsLabelTest1,adjacencyDataTrain1]=...
-preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nSubBatches,...
+labelsTest1,AValidation1,ATest1,dataAsTest1,AsLabelTest1,adjacencyDataTrain1,...
+meanX1,sigsqX1]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nSubBatches,...
 classRebarTrain);
 
 classRebarTrain=2;
 [dsTrain2,muYClasses2,sigsqYClasses2,XTestPIGNN2,TValidation2,XValidationPIGNN2,...
-labelsTest2,AValidation2,ATest2,dataAsTest2,AsLabelTest2,adjacencyDataTrain2]=...
-preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nSubBatches,...
+labelsTest2,AValidation2,ATest2,dataAsTest2,AsLabelTest2,adjacencyDataTrain2,...
+meanX2,sigsqX2]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nSubBatches,...
 classRebarTrain);
 
 classRebarTrain=3;
 [dsTrain3,muYClasses3,sigsqYClasses3,XTestPIGNN3,TValidation3,XValidationPIGNN3,...
-labelsTest3,AValidation3,ATest3,dataAsTest3,AsLabelTest3,adjacencyDataTrain3]=...
-preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nSubBatches,...
+labelsTest3,AValidation3,ATest3,dataAsTest3,AsLabelTest3,adjacencyDataTrain3,...
+meanX3,sigsqX3]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nSubBatches,...
 classRebarTrain);
 
 %% Training
@@ -321,8 +321,8 @@ while epoch < numEpochs && ~monitor.Stop
         end
     end
 end
-save('PlainHAN_Cols_3DSym_Asc_RDPCaseAll_20000',"parameters")
-save('nHeads_PlainHAN_Cols_3DSym_Asc_RDPCaseAll_20000','numHeads')
+save('HAN_NodeAttention_Cols_10000',"parameters")
+save('nHeads_HAN_NodeAttention_Cols_10000','numHeads')
 
 %% Test
 if doTraining
@@ -361,7 +361,6 @@ dataAsTest=[dataAsTest1';
             dataAsTest3'];
 
 AsLabelTest=[AsLabelTest1;AsLabelTest2;AsLabelTest3];
-
 
 lossTest = mse(YTest,labelsTest,DataFormat="BC");
 disp('MSE on portion distribution of reinforcement')
@@ -1278,80 +1277,25 @@ y = max(0, x) + (exp(min(0, x)) -1);
 
 end
 
-function Y = GNNAsModel1FC1GAT1FC(parameters,X,A,numHeads)
+function Y = GNNAsModel2FC1GAT2FC(parameters,X,A,numHeads)
+
+    Z1= X * parameters.Embedding1.Weights + parameters.Embedding1.b;
+    Z1 = relu(Z1) ;
+    
+    Z2= Z1 * parameters.Embedding2.Weights + parameters.Embedding2.b;
+    Z2 = relu(Z2) ;
 
     weights1 = parameters.attn1.Weights;
     numHeadsAttention1 = numHeads.attn1;
     
-    Z1= X * parameters.Embedding.Weights + parameters.Embedding.b;
-    Z1 = relu(Z1) ;
-
-    [Z2,~] = graphAttention(Z1,A,weights1,numHeadsAttention1,"cat");
-    Z2  = relu(Z2) + Z1;
+    [Z3,~] = graphAttention(Z2,A,weights1,numHeadsAttention1,"cat");
+    Z3  = elu(Z3) ;
     
-    Z3 = Z2 * parameters.Decoder.Weights + parameters.Decoder.b;
+    Z4= Z3 * parameters.Decoder1.Weights + parameters.Decoder1.b;
+    Z4 = relu(Z4) ;
 
-    Y = Z3 ;
-end
-
-% Recursive function to extract all dlarray weights
-function [l1Reg,l2Reg]=extractWeightsRecursively(pignn, l1Reg, l2Reg, classRDP)
-    % Embedding layer weights
-    if isfield(pignn, 'Embedding1') && isfield(pignn.Embedding1, 'Weights')
-        l1Reg = l1Reg + sum(abs(pignn.Embedding1.Weights), 'all');
-        l2Reg = l2Reg + sum(pignn.Embedding1.Weights.^2, 'all');
-    end
-    if isfield(pignn, 'Embedding2') && isfield(pignn.Embedding2, 'Weights')
-        l1Reg = l1Reg + sum(abs(pignn.Embedding2.Weights), 'all');
-        l2Reg = l2Reg + sum(pignn.Embedding2.Weights.^2, 'all');
-    end
-    if classRDP==1
-        % Attention layer weights
-        if isfield(pignn, 'attn1') && isfield(pignn.attn1, 'Weights')
-            if isfield(pignn.attn1.Weights, 'linearWeights')
-                l1Reg = l1Reg + sum(abs(pignn.attn1.Weights.linearWeights), 'all');
-                l2Reg = l2Reg + sum(pignn.attn1.Weights.linearWeights.^2, 'all');
-            end
-            if isfield(pignn.attn1.Weights, 'attentionWeights')
-                l1Reg = l1Reg + sum(abs(pignn.attn1.Weights.attentionWeights), 'all');
-                l2Reg = l2Reg + sum(pignn.attn1.Weights.attentionWeights.^2, 'all');
-            end
-        end
-    elseif classRDP==2
-        % Attention layer weights
-        if isfield(pignn, 'attn2') && isfield(pignn.attn2, 'Weights')
-            if isfield(pignn.attn2.Weights, 'linearWeights')
-                l1Reg = l1Reg + sum(abs(pignn.attn2.Weights.linearWeights), 'all');
-                l2Reg = l2Reg + sum(pignn.attn2.Weights.linearWeights.^2, 'all');
-            end
-            if isfield(pignn.attn2.Weights, 'attentionWeights')
-                l1Reg = l1Reg + sum(abs(pignn.attn2.Weights.attentionWeights), 'all');
-                l2Reg = l2Reg + sum(pignn.attn2.Weights.attentionWeights.^2, 'all');
-            end
-        end
-    elseif classRDP==3
-        % Attention layer weights
-        if isfield(pignn, 'attn3') && isfield(pignn.attn3, 'Weights')
-            if isfield(pignn.attn3.Weights, 'linearWeights')
-                l1Reg = l1Reg + sum(abs(pignn.attn3.Weights.linearWeights), 'all');
-                l2Reg = l2Reg + sum(pignn.attn3.Weights.linearWeights.^2, 'all');
-            end
-            if isfield(pignn.attn3.Weights, 'attentionWeights')
-                l1Reg = l1Reg + sum(abs(pignn.attn3.Weights.attentionWeights), 'all');
-                l2Reg = l2Reg + sum(pignn.attn3.Weights.attentionWeights.^2, 'all');
-            end
-        end
-    end
-    
-    % Decoder weights
-    if isfield(pignn, 'Decoder1') && isfield(pignn.Decoder1, 'Weights')
-        l1Reg = l1Reg + sum(abs(pignn.Decoder1.Weights), 'all');
-        l2Reg = l2Reg + sum(pignn.Decoder1.Weights.^2, 'all');
-    end
-    if isfield(pignn, 'Decoder2') && isfield(pignn.Decoder2, 'Weights')
-        l1Reg = l1Reg + sum(abs(pignn.Decoder2.Weights), 'all');
-        l2Reg = l2Reg + sum(pignn.Decoder2.Weights.^2, 'all');
-    end
+    Z5 = Z4 * parameters.Decoder2.Weights + parameters.Decoder2.b;
+    Y = Z5 ;
 end
 
 function [loss, gradients] = modelLoss2fc1HGAT2fc(parameters, ...
@@ -1366,17 +1310,6 @@ function [loss, gradients] = modelLoss2fc1HGAT2fc(parameters, ...
     
     LossBC=lambdaU*avLossBC ;
     
-    % Weight regularization (you can lower these a lot now) ===
-    l1Reg = 0; l2Reg = 0;
-    [l1Reg,l2Reg]=extractWeightsRecursively(parameters, l1Reg, l2Reg, classRDP);
-
-    % Tune coefficients
-    lambda_L1weight = 0.0005;     % 
-    lambda_L2weight = 0.0001;    % 
-
-    LassoLoss = lambda_L1weight * l1Reg ;
-    RidgeLoss = lambda_L2weight * l2Reg ;
-
     %% Sum of losses
     loss = LossBC;
 
@@ -1451,22 +1384,6 @@ end
 parameter = zeros(sz,className);
 parameter = dlarray(parameter);
 
-end
-
-function [distrRebar]=distrColRecISRtDLarray(h,hrec,t,minSep)
-    nISR=4;
-	dvs=10;
-	hp=h-2*hrec-2*dvs;
-    
-    dLt2 = (hp-2*minSep)/nISR;
-
-    distrRebar=dlarray([-0.5*hp + 0.5*t;
-                        -0.5*hp + 0.5*t + minSep + dLt2*(0) + dLt2*0.5; ...
-                        -0.5*hp + 0.5*t + minSep + dLt2*(1) + dLt2*0.5; ...
-                        -0.5*hp + 0.5*t + minSep + dLt2*(2) + dLt2*0.5; ...
-                        -0.5*hp + 0.5*t + minSep + dLt2*(3) + dLt2*0.5; ...
-                        0.5*hp - 0.5*t]);
-    
 end
 
 function ANorm = normalizeAdjacency(A)
@@ -1718,8 +1635,8 @@ function Aso3=predictAso(X,nbatches)
             adjacency(nodesForElement,node) = 1;
         end
     end
-    nheadsparamnGNN=load("nHeads_GAT_GNN_ColsRec3DSym_As_20000.mat");
-    paramGNN=load("GNN_As_Section_ColsRec3DSym_20000.mat");
+    paramGAT=load("GAT_As_Section_ColsRec3DSym_10000.mat");
+    numHeadsGAT = load("nHeads_GAT_As_ColsRec3DSym_10000.mat");
     
     muX=[398174.858344065,...
          37.3404979943995,...
@@ -1765,8 +1682,8 @@ function Aso3=predictAso(X,nbatches)
         end
         
         % Now call predict on the model object on each batch
-        Aso3Batch = GNNAsModel1FC1GAT1FC(paramGNN.parameters,ds{i,1},A,...
-                                nheadsparamnGNN.numHeads);
+        Aso3Batch = GNNAsModel2FC1GAT2FC(paramGAT.parameters,ds{i,1},A,...
+                                numHeadsGAT.numHeads);
     
         Aso3 = cat(1, Aso3, Aso3Batch); 
     end
@@ -1826,9 +1743,9 @@ end
 
 %% Function appendix
 function [dsTrain,muY,sigsqY,XTestPIGNN,TValidation,XValidationPIGNN,...
-    labelsTest,AValidation,ATest,dataAsTest,AsLabelTest,adjacencyDataTrain]=...
-    preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nbatches,...
-    classRebarTrain)
+    labelsTest,AValidation,ATest,dataAsTest,AsLabelTest,adjacencyDataTrain,...
+    meanXNL,sigsqXNL]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,...
+    classRDP,nbatches,classRebarTrain)
     
     %% Preprocess data 
     

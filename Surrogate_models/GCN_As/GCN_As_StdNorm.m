@@ -11,7 +11,7 @@ A=importdata('Enhanced_Data_HK_Nb_3Db_20000.xlsx');
 DR1=A.data;
 
 n=length(DR1(:,1));
-subsize=999;
+subsize=10000;
 
 idxSubData=ceil(rand(subsize,1)*n);
 DR=DR1(idxSubData,:);
@@ -251,10 +251,10 @@ if doTraining
         monitor.Progress = 100*(epoch/numEpochs);
     end
     
-    save('GNN_As_Section_ColsRec3DSym_10000','parameters')
+    save('GCN_As_Section_ColsRec3DSym_10000','parameters')
 
 else
-    paramGCNNCols=load("GNN_As_Section_ColsRec3DSym_10000.mat");
+    paramGCNNCols=load("GCN_As_Section_ColsRec3DSym_10000.mat");
 end
 
 %% Test model
@@ -1101,32 +1101,8 @@ function [adjacency,features] = preprocessPredictors(adjacencyData,XData)
 end
 
 
-function [features] = preprocessDataCAGNN(XData)
-
-    features = [];
-    numNodes=size(XData,1);
-    numFeatures=size(XData,2);
-    for i = 1:size(XData, 3)
-        X = XData(1:numNodes,1:numFeatures,i);
-        features = [features; X];
-    end
-
-end
-
-
 function y = elu(x)
 
     y = max(0, x) + (exp(min(0, x)) -1);
 
-end
-function Y=decompSoftmax(x)
-
-    % 1. Reshape to 3 x (N/3)   →  each column becomes one group of 3 elements
-    X = reshape(x, 3, []);        
-    
-    % 3. Apply softmax → it will be applied independently to each column
-    Y = softmax(X,DataFormat="CB"); % softmax works along the 'C' dimension
-    
-    % 4. Reshape back to original column vector shape
-    Y = reshape(Y, [], 1);           
 end

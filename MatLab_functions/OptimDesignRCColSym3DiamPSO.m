@@ -100,7 +100,7 @@ for iter=1:niter
         nb=nb1+2*nb2+2*nb3;
         dbc(i,:)=[db1,db2,db3];
         nbc(i,:)=[nb1,nb2,nb3];
-        [sepMin(i,1),~]=sepMinMaxHK13(max(dbc(i,:)),20,0);
+        [sepMin(i,1),sepMax(i,1)]=sepMinMaxColsHK13(max(dbc(i,:)),20);
         
         %% Objective function
         As(i,1)=4*ab1+2*nb2*ab2+2*nb3*ab3;
@@ -136,7 +136,9 @@ for iter=1:niter
                 As(i,1)<=b*h*pmax,...
                 Eff(i,1)<1, ... 
                 sephor1(i,1)>=sepMin(i,1), ...
-                sepver1(i,1)>=sepMin(i,1)])
+                sepver1(i,1)>=sepMin(i,1),... 
+                sephor1(i,1)<=sepMax(i,1), ...
+                sepver1(i,1)<=sepMax(i,1)])
             
             bestPerformance=performance(i);
             bestPosition=PositionMatrix(i,:);
@@ -219,7 +221,7 @@ for iter=1:niter
 end
 
 % Optima Convergence Graph
-if Convplt==1 && isfeasible
+if all([Convplt==1,isfeasible])
     figure(1)
     if colNo==1
         plot(iterHist,...

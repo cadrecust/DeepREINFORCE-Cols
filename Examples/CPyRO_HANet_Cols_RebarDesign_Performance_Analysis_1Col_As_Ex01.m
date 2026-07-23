@@ -14,7 +14,7 @@ A=importdata('Enhanced_Data_HK_Nb_3Db_20000.xlsx');
 DR1=A.data;
 
 n=length(DR1(:,1));
-subsize=3000;
+subsize=100;
 
 idxSubData=ceil(rand(subsize,1)*n);
 DR=DR1(idxSubData,:);
@@ -153,11 +153,17 @@ for i=n1:n2
     
     %% Optimization design
     Ao3Cols=extractdata(YTestHAN([i1:i2],1)');
+
+    t1=datetime;
     [bestAs,WeightCol,Diam3,Nb3Cols,bestCS,bestCostRebar,sepRebarXY,bestcxy,...
     bestMr,bestEff,bestDiagram,bestDistrRebar,bestlistDiamRebar,isfeasible]=...
     SAOptColRCSym3DiamElmLS(b,h,HCols,fcu,Ccx,Ccy,fy,rebarAvailable([4:10]',:),...
     loadConditions,pmin,pmax,ws,ucfactors,WfaConstr,Ao3Cols,0,1);
     
+    t2=datetime;
+
+    ti=seconds(t2-t1);
+    tv(i)=ti;
     bestAbi3=Diam3.^2*pi/4;
     if sum(bestAbi3)>0
         j = j + 1 ;
@@ -175,7 +181,7 @@ for i=n1:n2
         labelsTest(j1:j2,1) = labelsTest0(i1:i2,1);
     end
 end
-
+meanTime=mean(tv)
 %% Assess performance
 lossTest = mse(YTest,labelsTest,DataFormat="BC");
 disp('MSE on portion distribution of reinforcement')
@@ -875,7 +881,7 @@ function Y = model1FC1GAT1FC(parameters,X,A,numHeads,training,classRDP)
 
     % Decoder layer 2
     Z5 = Z4 * parameters.Decoder2.Weights + parameters.Decoder2.b;
-    Z5 = SelectiveDropout(Z5, 0.3, true, nodesignal);
+    Z5 = SelectiveDropout(Z5, 0.4, true, nodesignal);
     Z5 = elu(Z5);
 
     Y = decompSoftmax(Z5) ;

@@ -1293,7 +1293,7 @@ function Y = model1FC1GAT1FC(parameters,X,A,numHeads,training,classRDP)
 
     % Decoder layer 2
     Z5 = Z4 * parameters.Decoder2.Weights + parameters.Decoder2.b;
-    Z5 = SelectiveDropout(Z5, 0.3, true, nodesignal);
+    Z5 = SelectiveDropout(Z5, 0.4, true, nodesignal);
     Z5 = elu(Z5);
 
     Y = decompSoftmax(Z5) ;
@@ -1362,9 +1362,7 @@ function [aggregated_features, attention_weights] = semanticAttentionHAN(class_f
     
 end
 
-function Y = GNNAsModel2FC1Conv2FC(parameters,X,A)
-
-    ANorm = normalizeAdjacency(A);
+function Y = GNNAsModel2FC1GAT2FC(parameters,X,A,numHeads)
     
     Z1= X * parameters.Embedding1.Weights + parameters.Embedding1.b;
     Z1 = relu(Z1) ;
@@ -1372,8 +1370,11 @@ function Y = GNNAsModel2FC1Conv2FC(parameters,X,A)
     Z2= Z1 * parameters.Embedding2.Weights + parameters.Embedding2.b;
     Z2 = relu(Z2) ;
 
-    Z3 = single(full(ANorm)) * Z2 * double(parameters.mult1.Weights);
-    Z3 = elu(Z3) ;
+    weights1 = parameters.attn1.Weights;
+    numHeadsAttention1 = numHeads.attn1;
+    
+    [Z3,~] = graphAttention(Z2,A,weights1,numHeadsAttention1,"cat");
+    Z3  = elu(Z3) ;
     
     Z4= Z3 * parameters.Decoder1.Weights + parameters.Decoder1.b;
     Z4 = relu(Z4) ;
@@ -1689,20 +1690,6 @@ function [distrRebar]=distrColRecISRtDLarray(h,hrec,t,minSep)
     
 end
 
-function ANorm = normalizeAdjacency(A)
-
-% Add self connections to adjacency matrix.
-A = A + speye(size(A));
-
-% Compute inverse square root of degree.
-degree = sum(A, 2);
-degreeInvSqrt = sparse(sqrt(1./degree));
-
-% Normalize adjacency matrix.
-ANorm = diag(degreeInvSqrt) * A * diag(degreeInvSqrt);
-
-end
-
 function varargout = trainingPartitions(numObservations,splits)
 %TRAININGPARTITONS Random indices for splitting training data
 %   [idx1,...,idxN] = trainingPartitions(numObservations,splits) returns
@@ -1938,8 +1925,9 @@ function Aso3=predictAso(X,nbatches)
             adjacency(nodesForElement,node) = 1;
         end
     end
-    paramGNN=load("GNN_As_Section_ColsRec3DSym_10000.mat");
-    
+    paramGAT=load("GAT_As_Section_ColsRec3DSym_10000.mat");
+    numHeadsGAT = load("nHeads_GAT_As_ColsRec3DSym_10000.mat");
+
     muX=[398174.858344065,...
          37.3404979943995,...
          21.7634148187391,...
@@ -1984,7 +1972,7 @@ function Aso3=predictAso(X,nbatches)
         end
         
         % Now call predict on the model object on each batch
-        Aso3Batch = GNNAsModel2FC1Conv2FC(paramGNN.parameters,ds{i,1},A);
+        Aso3Batch = GNNAsModel2FC1GAT2FC(paramGAT.parameters,ds{i,1},A,numHeadsGAT.numHeads);
     
         Aso3 = cat(1, Aso3, Aso3Batch); 
     end

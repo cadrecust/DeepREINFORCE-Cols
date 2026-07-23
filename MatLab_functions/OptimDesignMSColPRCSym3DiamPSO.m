@@ -59,7 +59,7 @@ nbCols=zeros(ncols+1,3,numberOfParticles);
 for iter=1:niter
     
     % Determine the best position and best performance
-    parfor i=1:numberOfParticles
+    for i=1:numberOfParticles
         position=PositionMatrix(i,:);
         db1=rebarAvailable(position(1),2);
         db2=rebarAvailable(position(2),2);
@@ -168,11 +168,11 @@ if Convplt==1 && feasibleSolution
     plot(iterHist,...
        performanceHist,'-o')
     hold on
-    legend('Multi-floor Column')
+    legend('Multi-story Column')
     xlabel('Iteration')
     ylabel('Rebar weight (Kg)')
     title({'Optimum convergence of reinforcement',...
-            ' Multi-floor concrete column'})
+            ' Multi-story concrete column'})
     hold on
 end
 

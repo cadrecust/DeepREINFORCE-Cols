@@ -54,21 +54,21 @@ nSubBatches=4;
 
 classRebarTrain=1;
 [dsTrain1,muYClasses1,sigsqYClasses1,XTestPIGNN1,TValidation1,XValidationPIGNN1,...
-labelsTest1,AValidation1,ATest1,dataAsTest1,AsLabelTest1,adjacencyDataTrain1]=...
-preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nSubBatches,...
-classRebarTrain);
+labelsTest1,AValidation1,ATest1,dataAsTest1,AsLabelTest1,adjacencyDataTrain1,...
+muXClass1,sigXClass1]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,...
+nSubBatches,classRebarTrain);
 
 classRebarTrain=2;
 [dsTrain2,muYClasses2,sigsqYClasses2,XTestPIGNN2,TValidation2,XValidationPIGNN2,...
-labelsTest2,AValidation2,ATest2,dataAsTest2,AsLabelTest2,adjacencyDataTrain2]=...
-preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nSubBatches,...
-classRebarTrain);
+labelsTest2,AValidation2,ATest2,dataAsTest2,AsLabelTest2,adjacencyDataTrain2,...
+muXClass2,sigXClass2]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,...
+nSubBatches,classRebarTrain);
 
 classRebarTrain=3;
 [dsTrain3,muYClasses3,sigsqYClasses3,XTestPIGNN3,TValidation3,XValidationPIGNN3,...
-labelsTest3,AValidation3,ATest3,dataAsTest3,AsLabelTest3,adjacencyDataTrain3]=...
-preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nSubBatches,...
-classRebarTrain);
+labelsTest3,AValidation3,ATest3,dataAsTest3,AsLabelTest3,adjacencyDataTrain3,...
+muXClass3,sigXClass3]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,...
+nSubBatches,classRebarTrain);
 
 %% Training
 parameters = struct;
@@ -334,8 +334,8 @@ while epoch < numEpochs && ~monitor.Stop
         end
     end
 end
-save('HAN_3DSym_3000',"parameters")
-save('nHeads_3DSym_3000','numHeads')
+save('HAN_3DSym_10000',"parameters")
+save('nHeads_3DSym_10000','numHeads')
 
 %% Test
 if doTraining
@@ -1354,9 +1354,7 @@ y = max(0, x) + (exp(min(0, x)) -1);
 
 end
 
-function Y = GNNAsModel2FC1Conv2FC(parameters,X,A)
-
-    ANorm = normalizeAdjacency(A);
+function Y = GNNAsModel2FC1GAT2FC(parameters,X,A,numHeads)
     
     Z1= X * parameters.Embedding1.Weights + parameters.Embedding1.b;
     Z1 = relu(Z1) ;
@@ -1364,8 +1362,11 @@ function Y = GNNAsModel2FC1Conv2FC(parameters,X,A)
     Z2= Z1 * parameters.Embedding2.Weights + parameters.Embedding2.b;
     Z2 = relu(Z2) ;
 
-    Z3 = single(full(ANorm)) * Z2 * double(parameters.mult1.Weights);
-    Z3 = elu(Z3) ;
+    weights1 = parameters.attn1.Weights;
+    numHeadsAttention1 = numHeads.attn1;
+    
+    [Z3,~] = graphAttention(Z2,A,weights1,numHeadsAttention1,"cat");
+    Z3  = elu(Z3) ;
     
     Z4= Z3 * parameters.Decoder1.Weights + parameters.Decoder1.b;
     Z4 = relu(Z4) ;
@@ -1711,7 +1712,8 @@ function Aso3=predictAso(X,nbatches)
             adjacency(nodesForElement,node) = 1;
         end
     end
-    paramGNN=load("GNN_As_Section_ColsRec3DSym_10000.mat");
+    paramGAT=load("GAT_As_Section_ColsRec3DSym_10000.mat");
+    numHeadsGAT = load("nHeads_GAT_As_ColsRec3DSym_10000.mat");
     
     muX=[398174.858344065,...
          37.3404979943995,...
@@ -1757,7 +1759,7 @@ function Aso3=predictAso(X,nbatches)
         end
         
         % Now call predict on the model object on each batch
-        Aso3Batch = GNNAsModel2FC1Conv2FC(paramGNN.parameters,ds{i,1},A);
+        Aso3Batch = GNNAsModel2FC1GAT2FC(paramGAT.parameters,ds{i,1},A,numHeadsGAT.numHeads);
     
         Aso3 = cat(1, Aso3, Aso3Batch); 
     end
@@ -1814,12 +1816,11 @@ XTest = (XTest - muX)./sqrt(sigsqX);
 XTest = dlarray(XTest);
 end
 
-
 %% Function appendix
 function [dsTrain,muY,sigsqY,XTestPIGNN,TValidation,XValidationPIGNN,...
-    labelsTest,AValidation,ATest,dataAsTest,AsLabelTest,adjacencyDataTrain]=...
-    preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nbatches,...
-    classRebarTrain)
+    labelsTest,AValidation,ATest,dataAsTest,AsLabelTest,adjacencyDataTrain,...
+    meanXNL,sigsqXNL]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,...
+    nbatches,classRebarTrain)
     
     %% Preprocess data 
     
