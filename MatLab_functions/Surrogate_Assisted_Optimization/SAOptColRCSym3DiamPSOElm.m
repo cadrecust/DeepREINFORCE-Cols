@@ -19,7 +19,6 @@ dt=0.5;
 inertiaWeight=1.3;
 betaPSO=0.99;
 
-
 numberOfParticles=25;
 niter=30;
 

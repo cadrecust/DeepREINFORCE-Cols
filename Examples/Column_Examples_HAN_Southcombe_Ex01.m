@@ -1,17 +1,24 @@
+
 clc
 clear all
 
-bv=[300;250;500;550];
-hv=[400;400;750;1100];
-Puv=-[950e3;1250e3;4000e3;5000e3];
-Muxv=[95e6;104e6;450e6;2125e6];
-Muyv=[65e6;40e6;750e6;1000e6];
-fcuv=[30;30;30;45];
+bv=[300;250;350];
+hv=[400;400;400];
+Puv=-[950e3;1250e3;184e3];
+Muxv=[95e6;104e6;83.93e6];
+Muyv=[65e6;40e6;66.283e6];
+fcuv=[30;30;30];
 exv=abs(Muxv./Puv);
 eyv=abs(Muyv./Puv);
 pocv=0.45*fcuv.*bv.*hv;
 ppocv=abs(Puv./pocv).*100;
 DR = [bv,hv,fcuv,ppocv,Puv,exv,eyv,Muxv,Muyv];
+
+
+nameClassMdl = 'XGBoost_ClassRebar_ColsRec3DSym_3Class_10000.json';
+
+paramPIHANCols=load("CPyRO_HANet_Cols_5000.mat");
+nHeadsParamPIHANCols = load("nHeads_CPyRO_HANet_Cols_5000.mat");
 
 % Input features
 
@@ -76,45 +83,56 @@ WDS=[0.5];
 WNC=[0.6];
 WfaConstr=[WND,WNB,WDS,WNC];
 
-%% Node signals from Constructability-awareness
-muX_CAGNN=[504.843089921545,...
-           505.846409173205,...
-           21.8255884127942,...
-       	   -944403.468240797,...
-           196.493663246832,...
-           196.661134580567];
-
-sigqX_CAGNN=[16420.4189519491,...
-             16307.4761081081,...
-             128.856424291668,...
-             419737593429.017,...
-             15474.1570207991,...
-             15564.4253029977];
-
-[nodesValuesGraphX,classRDP]=NodeSignals_CA_ML_ColsRec3DSym(X,muX_CAGNN,...
-                                                            sigqX_CAGNN);
-
 %% Optimum total rebar area
-AsoPlainGNN = (predictAso(X,10));
+AsoPlainGNN = extractdata(predictAso(X,10));
 
+%% Input features for XGBoost Class Constructability-awareness
+
+muX_CAXG=[488.8304586,...
+        489.1319591,...
+        189.9929884,...
+        191.01809,...
+        3000.902301,...
+        1.106860493,...
+        0.135363846,...
+        0.135265244,...
+        0.125941313,...
+        0.049890163,...
+        0.050449045,...
+        0.4180172,...
+        0.42301213];
+
+sigqX_CAXG=[141.1970013,...
+            141.0478877,...
+            123.3755473,...
+            123.5042091,...
+            1934.225961,...
+            0.51476088,...
+            0.045632442,...
+            0.045624957,...
+            0.056390146,...
+            0.040440429,...
+            0.041303313,...
+            0.304730409,...
+            0.309842762].^2;
+
+[nodesValuesGraphX,classRDP]=RebarClass_CA_ColsRec3DSym(X,AsoPlainGNN,...
+    muX_CAXG,sigqX_CAXG,nameClassMdl);
 %% Process data for testing
 
 [XTestPIGNN,ATest,dataAsTest]=...
-preprocessClassData(DR,extractdata(AsoPlainGNN),classRDP);
+preprocessClassData(DR,extractdata(dlarray(AsoPlainGNN)),classRDP);
 
 %% Testing
 nGraphsTest=size(XTestPIGNN,1)/3;
-model2use='GAT';
+model2use='PIHAN';
 if strcmp(model2use,'PIHAN')
-    nHeadsParamHANCols=load(strcat("nHeads_CPyRO_HANet_Cols_Kxy_10000",".mat"));
-    paramHANCols=load(strcat("CPyRO_HANet_Cols_Kxy_10000",".mat"));
-    
     for i=1:nGraphsTest
         i1=(i-1)*3+1;
         i2=(i)*3;
         
-        YTestHAN(i1:i2,1) = modelHAN(paramHANCols.pignn,XTestPIGNN(i1:i2,:),...
-            ATest(i1:i2,i1:i2),nHeadsParamHANCols.numHeads,false,classRDP(i,1));
+        YTestHAN(i1:i2,1) = modelHAN(paramPIHANCols.pignn,XTestPIGNN(i1:i2,:),...
+            ATest(i1:i2,i1:i2),nHeadsParamPIHANCols.numHeads,false,classRDP(i,1));
     
         YTestHANAs(i1:i2,1) = YTestHAN(i1:i2,1).*dataAsTest(1,i);
     end
@@ -129,7 +147,7 @@ elseif strcmp(model2use,'GAT')
 end
 % YTestHANAs = dlarray(AsoPlainGNN);
 
-nColumn=2;
+nColumn=3;
 b=DR(nColumn,1);
 h=DR(nColumn,2);
 fcu=DR(nColumn,3);
@@ -147,7 +165,7 @@ Ao3Cols=extractdata(YTestHANAs');
 nfigs=[2];
 [As,WeightCols,Diam3,Nb3Cols,bestCS,bestCostRebar,sepRebarXY,bestcxy,...
 bestMr,bestEff,bestDiagram,bestDistrRebar,bestlistDiamRebar,isfeasible]=...
-SAOptColRCSym3DiamElmLS(b,h,HCols,fcu,Ccx,Ccy,fy,rebarAvailable([4:10]',:),...
+SAOptColRCSym3DiamElmLS(b,h,HCols,fcu,Ccx,Ccy,fy,rebarAvailable([5:9]',:),...
 loadConditions,pmin,pmax,ws,ucfactors,WfaConstr,Ao3Cols,0,1);
 
 bestAbi3=Diam3.^2*pi/4;
@@ -167,6 +185,7 @@ elseif Muy>=0 && Mux<=0 || Muy>=0 && Mux>=0
     gamma=90-alpha; % This is the angle for the section to be rotated at
                     % so that the resultant moment of Mx and My is now Mx'
 end
+
 if bestAbC1>0
     CoordCorners=[0.5*b 0.5*h;
                  0.5*b -0.5*h;
@@ -177,6 +196,13 @@ if bestAbC1>0
                     bestDistrRebar,b,h,bestlistDiamRebar,...
                     gamma,2,nColumn)
 end
+
+[tabEff,iloadmax,maxLoadCondition,maxgamma,DiagramCols,...
+rotdispositionRebar,rotSection,NeutrAx]=multiDiagAxisColRecSym3Diam...
+(b,h,loadConditions,Diam3,80,fy,fcu,fy/0.00217,4,Nb3Cols(2),Nb3Cols(3),...
+bestDistrRebar);
+
+
 function [adjacency,features] = preprocessData(adjacencyData,...
                                                         XData)
     
@@ -430,16 +456,16 @@ end
 function Y = GNNAsModel2FC1GAT2FC(parameters,X,A,numHeads)
     
     Z1= X * parameters.Embedding1.Weights + parameters.Embedding1.b;
-    Z1 = relu(Z1) ;
+    Z1 = elu(Z1) ;
     
     Z2= Z1 * parameters.Embedding2.Weights + parameters.Embedding2.b;
-    Z2 = relu(Z2) ;
+    Z2 = elu(Z2) ;
 
     weights1 = parameters.attn1.Weights;
     numHeadsAttention1 = numHeads.attn1;
     
     [Z3,~] = graphAttention(Z2,A,weights1,numHeadsAttention1,"cat");
-    Z3  = elu(Z3) ;
+    Z3  = relu(Z3) ;
     
     Z4= Z3 * parameters.Decoder1.Weights + parameters.Decoder1.b;
     Z4 = relu(Z4) ;
@@ -500,56 +526,102 @@ ANorm = diag(degreeInvSqrt) * A * diag(degreeInvSqrt);
 
 end
 
-function [nodeSignals,classRDP]=NodeSignals_CA_ML_ColsRec3DSym(X,muX,sigsqX)
+function [nodeSignals, classRDP] = RebarClass_CA_ColsRec3DSym(X, AsGNN, ...
+    muX, sigsqX,modelPath)
     
     %% Features
-    b=X(:,1);
-    h=X(:,2);
-    
-    features = [b,h, X(:,4:7)]; 
-    
-    numObservations=size(features,1);
+    numObservations = size(X,1);
 
-    % Normalizing data for CA-ML
-    %muX = mean(features);
-    %sigsqX = var(features,1);
-
-    features = (features - muX)./sqrt(sigsqX);
-
-    %% Load and predict
-    
-    loadedData = load('AdaBoost_ClassRebar_ColsRec3DSym_3Class_20000.mat');
-    % Inspect what variables are inside the .mat file (run once)
-    disp(fieldnames(loadedData));
-    
-    modelName = 'AdaBoost_ClassRebar_ColsRec3DSym_3Class';   
-    if isfield(loadedData, modelName)
-        AdaBoostModel = loadedData.(modelName);
-    else
-        % Fallback: take the first (and usually only) variable
-        fn = fieldnames(loadedData);
-        AdaBoostModel = loadedData.(fn{1});
-        warning('Using variable "%s" from the .mat file', fn{1});
+    b = X(:,1);
+    h = X(:,2);
+    fcu1 = X(:,3);
+    pu1 = X(:,5);
+    ex1 = X(:,6);
+    ey1 = X(:,7);
+    mux1 = X(:,8);
+    muy1 = X(:,9);
+    bhratio = b./h;
+    b60 = 60./b;
+    h60 = 60./h;
+    punorm = pu1 ./ (b .* h .* fcu1);
+    mux_norm = mux1 ./ (b.* h.^2 .* fcu1) ;
+    muy_norm = muy1 ./ (h.* b.^2 .* fcu1) ;
+    ex1_h = ex1./h;
+    ey1_b = ey1./b;
+    As = zeros(numObservations,1);
+    for i=1:numObservations
+        idx=(i-1)*3+1:i*3;
+        As(i,1)=sum(AsGNN(idx,1));
     end
     
-    % Call model
-    [classRDP, ~] = predict(AdaBoostModel, features);
-    classRDP = str2double(string(classRDP));
-
-    %% Call model
+    % Note: Adjust based on your actual feature columns
+    % Your model expects: b, h, ex1, ey1, As, b_h_ratio, b60_ratio, h60_ratio, 
+    % Pu1_normalized, Mux1_normalized, Muy1_normalized, ex1_h_ratio, ey1_b_ratio
+    % But you're currently using X(:,4:7) which may not match
+    features = [b, h, ex1, ey1, As, bhratio, b60,...
+                h60, punorm, mux_norm, muy_norm, ex1_h, ey1_b]; 
     
-    nodeSignals = zeros(numObservations,3);
-    for i=1:numObservations
-        if classRDP(i,1) ==1
-            nodeSignals(i,:)=[1,1,0];
-        elseif classRDP(i,1) ==2
-            nodeSignals(i,:)=[1,0,1];
-        elseif classRDP(i,1) ==3
-            nodeSignals(i,:)=[1,1,1];
+    % Normalizing data for CA-ML
+    features = (features - muX) ./ sqrt(sigsqX);
+
+    %% Load and predict using XGBoost JSON model
+    
+    % Check if the model file exists
+    if ~exist(modelPath, 'file')
+        error('Model file %s not found. Please check the path.', modelPath);
+    end
+    % mdlXGBoostClass = importModelFromXGBoost(modelPath);
+
+    % Make predictions
+    classRDP = predict_xgboost_python(modelPath, features)';
+
+    % classRDP = predict(mdlXGBoostClass, features);
+
+    %% Call model for node signals
+    nodeSignals = zeros(numObservations, 3);
+    for i = 1:numObservations
+        if classRDP(i) == 1
+            nodeSignals(i,:) = [1, 1, 0];
+        elseif classRDP(i) == 2
+            nodeSignals(i,:) = [1, 0, 1];
+        elseif classRDP(i) == 3
+            nodeSignals(i,:) = [1, 1, 1];
+        else
+            error('Invalid class prediction: %d', classRDP(i));
         end
     end
     nodeSignals = dlarray(nodeSignals);
 end
+
+function classRDP = predict_xgboost_python(modelPath, features)
+    % Verify XGBoost is available in Python
+    try
+        py.importlib.import_module('xgboost');
+    catch
+        error('Python XGBoost package not found. Run: pip install xgboost');
+    end
+
+    % Load model and predict
+    try
+        % Convert MATLAB array to Python numpy array
+        pyFeatures = py.numpy.array(features);
+        
+        % Load the XGBoost model
+        xgb_model = py.xgboost.XGBClassifier();
+        xgb_model.load_model(modelPath);
+        
+        % Make predictions
+        pyPredictions = xgb_model.predict(pyFeatures);
+        
+        % Method 1: Convert using numpy tolist() first
+        predictions_list = pyPredictions.tolist();
+        classRDP = double(predictions_list) + 1;
+        
+    catch ME
+        error('Failed to predict with Python XGBoost: %s', ME.message);
+    end
+end
+
 
 function [adjacencyDataTest,ATest,XTest]=...
     dataTestHAN(X,idxTest,adjacency,numNodesGNN,classRDP)
@@ -674,22 +746,22 @@ function Aso3=predictAso(X,nbatches)
         end
     end
     
-    paramGAT=load("GAT_As_Section_ColsRec3DSym_10000.mat");
-    numHeadsGAT = load("nHeads_GAT_As_ColsRec3DSym_10000.mat");
+    paramGAT=load("GAT_As_3DSym_10000.mat");
+    numHeadsGAT = load("nHeads_GAT_As_3DSym_10000.mat");
 
-    muX=[398174.858344065,...
-         37.3404979943995,...
-         21.7634148187391,...
-         -939316.655471884,...
-         195.558162415803,...
-         183194887.291399];
+    muX=[449301.993832548,...
+        34.7413067863152,...
+        27.9970555243971,...
+        -1081961.02075154,...
+        191.227565900168,...
+        203976986.425617];
 
-    sigsqX=[124419852783.543,...
-            31.1810413625376,...
-            126.217545956510,...
-            422580168039.955,...
-            12745.5277796246,...
-            3.25975037480910e+16];
+    sigsqX=[145991927226.694,...
+           50.2801053029679,...
+           157.341971139375,...
+           579935661547.387,...
+           12678.7475687809,...
+           4.03889506832748e+16];
 
     [ATest,XTest]=dataPlainGNN(features1,features2,features3,adjacency,...
                                 numNodesGNN,muX,sigsqX);

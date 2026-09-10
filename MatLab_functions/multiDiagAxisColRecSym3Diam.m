@@ -104,6 +104,7 @@ function [tablaEff,iloadmax,maxLoadCondition,maxgamma,diagramIntAxis1,...
 % Copyright (c)  Faculty of Engineering
 %                Autonomous University of Queretaro, Mexico
 %------------------------------------------------------------------------
+
 iloadmax=1;
 maxef=-inf;
 nloads=length(loadConditions(:,1));

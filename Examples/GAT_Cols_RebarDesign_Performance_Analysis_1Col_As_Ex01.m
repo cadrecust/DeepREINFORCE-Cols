@@ -684,16 +684,16 @@ end
 function Y = GNNAsModel2FC1GAT2FC(parameters,X,A,numHeads)
     
     Z1= X * parameters.Embedding1.Weights + parameters.Embedding1.b;
-    Z1 = relu(Z1) ;
+    Z1 = elu(Z1) ;
     
     Z2= Z1 * parameters.Embedding2.Weights + parameters.Embedding2.b;
-    Z2 = relu(Z2) ;
+    Z2 = elu(Z2) ;
 
     weights1 = parameters.attn1.Weights;
     numHeadsAttention1 = numHeads.attn1;
     
     [Z3,~] = graphAttention(Z2,A,weights1,numHeadsAttention1,"cat");
-    Z3  = elu(Z3) ;
+    Z3  = relu(Z3) ;
     
     Z4= Z3 * parameters.Decoder1.Weights + parameters.Decoder1.b;
     Z4 = relu(Z4) ;

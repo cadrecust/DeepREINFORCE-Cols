@@ -6,12 +6,15 @@ clear all
 %% For optimization design of rebar in Rectangular Concrete columns
 
 %% Load data
-A=importdata('Enhanced_Data_HK_Nb_3Db_20000.xlsx');
+A=importdata('Enhanced_Data_HK_Nb_3Db_1000.xlsx');
+
+nameGATAs='GAT_As_3DSym_1000';
+nameGATNHeads='nHeads_GAT_As_3DSym_1000';
 
 DR1=A.data;
 
 n=length(DR1(:,1));
-subsize=10000;
+subsize=n;
 
 idxSubData=ceil(rand(subsize,1)*n);
 DR=DR1(idxSubData,:);
@@ -180,7 +183,7 @@ if doTraining
     initialLearnRate = 0.02;
     learnRateDecay = 0.001;
     
-    nbatches=4;
+    nbatches=1;
     
     numEpochs = 600/nbatches;
     ngraphsTrain=size(XTrain,1)/3;
@@ -255,13 +258,12 @@ if doTraining
         learningRate = initialLearnRate / (1+learnRateDecay*epoch);
         monitor.Progress = 100*(epoch/numEpochs);
     end
-    
-    save('GAT_As_Section_ColsRec3DSym_10000','parameters')
-    save('nHeads_GAT_As_ColsRec3DSym_10000','numHeads')
+    save(nameGATAs,'parameters')
+    save(nameGATNHeads,'numHeads')
 
 else
-    nHeadsParamnGATGNNCols = load("nHeads_GAT_As_ColsRec3DSym_10000.mat");
-    paramGCNNCols=load("GAT_As_Section_ColsRec3DSym_10000.mat");
+    nHeadsParamnGATGNNCols = load(strcat(nameGATNHeads,".mat"));
+    paramGATCols=load(strcat(nameGATAs,".mat"));
 end
 
 %% Test model
@@ -271,7 +273,7 @@ ntest=nGraphsTest;
 if doTraining
     YTest = model1GAT1FC(parameters,XTest,ATest,numHeads);
 else
-    YTest = model1GAT1FC(paramGCNNCols.parameters,XTest,ATest,nHeadsParamnGATGNNCols.numHeads);
+    YTest = model1GAT1FC(paramGATCols.parameters,XTest,ATest,nHeadsParamnGATGNNCols.numHeads);
 end
 
 lossTest = mse(YTest,labelsTest,DataFormat="BC");
@@ -847,16 +849,16 @@ disp(Accuracy)
 function Y = model1GAT1FC(parameters,X,A,numHeads)
 
     Z1= X * parameters.Embedding1.Weights + parameters.Embedding1.b;
-    Z1 = relu(Z1) ;
+    Z1 = elu(Z1) ;
     
     Z2= Z1 * parameters.Embedding2.Weights + parameters.Embedding2.b;
-    Z2 = relu(Z2) ;
+    Z2 = elu(Z2) ;
 
     weights1 = parameters.attn1.Weights;
     numHeadsAttention1 = numHeads.attn1;
     
     [Z3,~] = graphAttention(Z2,A,weights1,numHeadsAttention1,"cat");
-    Z3  = elu(Z3) ;
+    Z3  = relu(Z3) ;
     
     Z4= Z3 * parameters.Decoder1.Weights + parameters.Decoder1.b;
     Z4 = relu(Z4) ;
@@ -1023,7 +1025,7 @@ function [ATrain,AValidation,ATest,adjacencyDataTrain,adjacencyDataValidation,..
     labelsTest,muX,sigsqX]=dataPlainGNN(features1,features2,features3,YN1,...
     YN2,YN3,adjacency,numNodesGNN)
 
-[numObservations,numFeatures]=size(features1);
+[numObservations,numFeatures]=size(features1)
 
 %% Adjacency
 adjacency=repmat(adjacency,[1,1,numObservations]);

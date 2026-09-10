@@ -71,14 +71,13 @@ while pendos<penu && pentres<penu
     xtres=diagrama(k+1,2);
     pendos=ydos/xdos;
     pentres=ytres/xtres;
-    if pendos<penu && pentres>penu
+    if pendos<=penu && pentres>penu
         break;
     end
     if k==npdiag-1
         break;
     end
 end
-
 mr=abs((((ydos-ytres)/(xtres-xdos))*xtres+ytres)/...
     (pu/mu-((ytres-ydos)/(xtres-xdos))));
 

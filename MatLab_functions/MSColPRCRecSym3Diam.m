@@ -88,7 +88,7 @@ end
 if constr>0
     EffCols=zeros(1,ncols+1);
     MrCols=zeros(1,ncols+1);
-    CSMultiCols=zeros(1,ncols+1);
+    CSMultiCols=zeros(1,1);
     AsCols=zeros(1,ncols+1);
     distrRebarCols=cell(1,ncols+1);
     DiagramsCols=cell(1,ncols+1);
@@ -96,7 +96,7 @@ if constr>0
     RebarLowCol2Cut=cell(1,ncols+1);
     NeutrAxCols=zeros(1,ncols);
     WsCols=zeros(1,ncols)+1e15;
-    CostRebarCols=zeros(1,ncols+1);
+    CostRebarCols=zeros(1,1);
     nb3Cols=zeros(ncols+1,3);
     return;
 end
@@ -112,27 +112,13 @@ for i=2:ncols
 
     cutColHistory(i-1)=cutFeasible;
     nb(i)=nb3Cols(i,1)+2*nb3Cols(i,2)+2*nb3Cols(i,3);
-    %% Constructability metric of the system, considering cuts
-    
-    bpxy=b(i-1)-2*Ccx-2*dvs-2*sepMin-2*dbmin;
-    nbmaxY=(bpxy+sepMin)/(sepMin+dbmin);
-    nbmaxX=(bpxy+sepMin)/(sepMin+dbmin);
-    [CSMultiCols(i-1),CS1,CS2]=CSRebarMultiColsRec3DSym(db3,min(rebarAvailable(:,2)),...
-        nb3Cols(i-1,:),nb3Cols(i,:),nbmaxX,nbmaxY,WND,WNB,WDS,WNC);
     
     %% Rebar usage, considering cuts
     Hcol=HCols(i-1);
     fculow=fcu(i-1);
     WsCols(1,i-1)=WeightRebarMFColsRec(nb3Cols(i-1,:),nb3Cols(i,:),db3,ws,...
                                     Hcol,fculow);
-    performance(i-1)=WsCols(1,i-1);
     
-    %% Construction cost, considering constructability with cuts
-    UCost=UCostRebarPrefab1(ucwire,uclinks,ucrebar,quantwire,quantlinks,...
-                          ucManCutBend,ucLorry,quantLorry,perfManCutBend/CS1,...
-                          ucManTyeAssem,perfManTyeAssem/CS2);
-    
-    CostRebarCols(1,i-1)=UCost*WsCols(1,i-1);
 end
 %% Cuts, based on pure structural resistance efficiency
 % This is for the top of the last column
@@ -147,39 +133,23 @@ cutColHistory(ncols)=cutFeasible;
 nb(ncols+1)=nb3Cols(ncols+1,1)+2*nb3Cols(ncols+1,2)+2*nb3Cols(ncols+1,3);
 
 %% Final column
-% Constructability metric of the system, considering cuts
-
-bpxy=b(ncols)-2*Ccx-2*dvs-2*sepMin-2*dbmin;
-nbmaxY=(bpxy+sepMin)/(sepMin+dbmin);
-nbmaxX=(bpxy+sepMin)/(sepMin+dbmin);
-[CSMultiCols(ncols),CS1,CS2]=CSRebarMultiColsRec3DSym(db3,min(rebarAvailable(:,2)),...
-    nb3Cols(ncols,:),nb3Cols(ncols+1,:),nbmaxX,nbmaxY,WND,WNB,WDS,WNC);
-
 %% Rebar usage, considering cuts
 
 Hcol=HCols(ncols);
 
 WsCols(1,ncols)=WeightRebarMFColsRec(nb3Cols(ncols,:),nb3Cols(ncols+1,:),db3,ws,Hcol,fcu(ncols));
 
-% Construction cost, considering constructability with cuts
-UCost=UCostRebarPrefab1(ucwire,uclinks,ucrebar,quantwire,quantlinks,...
-                      ucManCutBend,ucLorry,quantLorry,perfManCutBend/CS1,...
-                      ucManTyeAssem,perfManTyeAssem/CS2);
-	
-CostRebarCols(1,ncols)=UCost*WsCols(1,ncols);
-
 RebarLowCol2Cut{ncols+1}=zeros(size(ListDiamCols{ncols+1},1),1);
 
 %% Overall constructability & Cost
-
-[CSMultiCols(ncols+1),CS1,CS2]=CSRebarMultiColsRec3DSymN(b,h,db3,nb3Cols,min(rebarAvailable(:,2)),sepMin,Cc,...
+[CSMultiCols(1),CS1,CS2]=CSRebarMultiColsRec3DSymN(b,h,db3,nb3Cols,min(rebarAvailable(:,2)),sepMin,Cc,...
                                            WND,WNB,WDS,WNC);
 
 % Construction cost, considering constructability with cuts
 UCost=UCostRebarPrefab1(ucwire,uclinks,ucrebar,quantwire,quantlinks,...
                       ucManCutBend,ucLorry,quantLorry,perfManCutBend/CS1,...
                       ucManTyeAssem,perfManTyeAssem/CS2);
-CostRebarCols(1,ncols+1)=UCost*sum(WsCols);
+CostRebarCols(1,1)=UCost*sum(WsCols);
 
 
 end

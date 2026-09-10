@@ -19,8 +19,8 @@ dt=0.5;
 inertiaWeight=1.3;
 betaPSO=0.99;
 
-numberOfParticles=50;
-niter=30;
+numberOfParticles=100;
+niter=60;
 
 %% Construction performance
 ucwire=ucfactors(1);
@@ -112,7 +112,7 @@ for iter=1:niter
         
         [tabEff,iloadmax,maxLoadCondition,maxgamma,diagram{i},...
         rotdispositionRebar,rotSection,NeutrAx(i,1)]=multiDiagAxisColRecSym3Diam...
-        (b,h,loadConditions,dbc(i,:),80,fy,fcu,Es,4,nb2,nb3,distrRebar{i});
+        (b,h,loadConditions,dbc(i,:),18,fy,fcu,Es,4,nb2,nb3,distrRebar{i});
 
         Eff(i,1)=tabEff(iloadmax,5);
         Pr(i,1)=tabEff(iloadmax,3);
@@ -130,7 +130,9 @@ for iter=1:niter
                               ucManCutBend,ucLorry,quantLorry,perfManCutBend/CS1,...
                               ucManTyeAssem,perfManTyeAssem/CS2);
         CostRebar(i,1)=UCost*Ws(i,1); 
-		
+    end
+    
+    for i=1:numberOfParticles
         if all([performance(i)<bestPerformance, ...
                 b*h*pmin<=As(i,1), ...
                 As(i,1)<=b*h*pmax,...
@@ -157,13 +159,14 @@ for iter=1:niter
             
             isfeasible=true;
         end
-        
         if all([performance(i)<bestPerformanceSwarm(i),...
                 b*h*pmin<=As(i,1), ...
                 As(i,1)<=b*h*pmax,...
                 Eff(i,1)<1, ... 
                 sephor1(i,1)>=sepMin(i,1), ...
-                sepver1(i,1)>=sepMin(i,1)])
+                sepver1(i,1)>=sepMin(i,1),... 
+                sephor1(i,1)<=sepMax(i,1), ...
+                sepver1(i,1)<=sepMax(i,1)])
             
             bestPerformanceSwarm(i)=performance(i);
             bestPositionSwarmMatrix(i,:)=PositionMatrix(i,:);

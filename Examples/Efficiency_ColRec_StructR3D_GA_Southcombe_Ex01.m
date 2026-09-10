@@ -69,16 +69,16 @@ distrRebarCols(3:4,2)=-0.5*hprima+0.5*db1;
 %% Sides (Left - right)
 sepMinY=sepMinMaxColsHK13(db1,20);
 
-distrRebarCols(5,2)=0.5*hprima-0.5*db1 - sepMinY;
+distrRebarCols(5,2)=0.5*hprima-1.25*db1 - 0;
 distrRebarCols(5,1)=-0.5*bprima;
 
-distrRebarCols(6,2)=-0.5*hprima+0.5*db1 + sepMinY;
+distrRebarCols(6,2)=-0.5*hprima+1.25*db1 + 0;
 distrRebarCols(6,1)=-0.5*bprima;
 
-distrRebarCols(7,2)=0.5*hprima-0.5*db1 - sepMinY;
+distrRebarCols(7,2)=0.5*hprima-1.25*db1 - 0;
 distrRebarCols(7,1)=0.5*bprima;
 
-distrRebarCols(8,2)=-0.5*hprima+0.5*db1 + sepMinY;
+distrRebarCols(8,2)=-0.5*hprima+1.25*db1 + 0;
 distrRebarCols(8,1)=0.5*bprima;
 
 ListDiamCols(1:4,1)=db1;

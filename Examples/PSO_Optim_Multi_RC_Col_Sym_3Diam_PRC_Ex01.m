@@ -14,15 +14,15 @@ clc
 clear all
 
 %% Geometry
-b=[450,400]; % cross-section width
-h=[600,550]; % cross-section height
-HCols=[4000,4000];
+b=[350,350,350]; % cross-section width
+h=[400,400,400]; % cross-section height
+HCols=[3000,3000,3000];
 
 Ccy=50; % concrete cover on vertical direction
 Ccx=50; 
 d=h-Ccy; % effective cross-section height
 
-fcu=[30,30];
+fcu=[30,30,30];
 dvs=10;
 bp=b-2*Ccx-2*dvs;
 hp=h-2*Ccy-2*dvs;
@@ -36,8 +36,7 @@ rebarAvailable=[1 6;
                 6 20;
                 7 25;
                 8 32;
-                9 40
-                10 50]; % mm^2
+                9 40]; % mm^2
 
 pmin=0.008;
 pmax=0.04;
@@ -46,10 +45,16 @@ fy=500;
 ws=7.85e-6;
 
 %% Loads
-loadConditions(:,:,1)=[1 -15.95e4 4.26e8 3.97e8]; % [nload, Pu, Mx, My] Col 1
-loadConditions(:,:,2)=[1 -12.95e4 3.56e8 3.07e8]; % [nload, Pu, Mx, My] Col 2
-loadConditions(:,:,3)=[1 -6.95e4 1.56e8 1.07e8]; % [nload, Pu, Mx, My] Col 2 top
-
+loadConditions(:,:,1)=[1 -18.3873e4 8.3930e7 6.6283e7]; % [nload, Pu, Mx, My] Col 1
+loadConditions(:,:,2)=[1 -18.3873e4 8.3930e7 6.6283e7]; % [nload, Pu, Mx, My] Col 2
+loadConditions(:,:,3)=[1 -36.7878e4 5.5917e7 4.6127e7 ]; % [nload, Pu, Mx, My] Col 3 bottom
+loadConditions(:,:,4)=[1 -55.1808e4 4.3361e7 3.4964e7]; % [nload, Pu, Mx, My] Col 3 top
+%{
+loadConditions(:,:,1)=[1 -55.1808e4 4.3361e7 3.4964e7]; % [nload, Pu, Mx, My] Col 1
+loadConditions(:,:,2)=[1 -36.7878e4 5.5917e7 4.6127e7 ]; % [nload, Pu, Mx, My] Col 2
+loadConditions(:,:,3)=[1 -18.3873e4 8.3930e7 6.6283e7 ]; % [nload, Pu, Mx, My] Col 3 bottom
+loadConditions(:,:,4)=[1 -18.3873e4 8.3930e7 6.6283e7]; % [nload, Pu, Mx, My] Col 3 top
+%}
 %% Construction performance
 ucfactors=zeros(1,11);
 ucwire=4.5;
@@ -85,11 +90,9 @@ WDS=[0.5];
 WNC=[0.6];
 WfaConstr=[WND,WNB,WDS,WNC];
 
-nfigs=[2,3,4];
+nfigs=[2,3,4,5];
 [minTotalWeight,WeightCols,minAsRebarCols,Diam3,Nb3Cols,CSrebarCols,...
 CostRebarCols,NAxyCols,MrCols,StrcEffCols,diagOptCols,distrRebarSecs,...
 barDiamList,RebarLowCol2Cut]=OptimDesignMSColPRCSym3DiamPSO(b,h,fcu,Ccx,Ccy,fy,...
-rebarAvailable([4:10]',:),loadConditions,pmin,pmax,HCols,ws,ucfactors,...
+rebarAvailable([5:end]',:),loadConditions,pmin,pmax,HCols,ws,ucfactors,...
 WfaConstr,1,[1,2,3],nfigs);
-
-directionData='C:\Users\lfver\OneDrive\Desktop\OneDrive\CALDRECUST\Software\Package\CALDRECUST-MatLab\Visual_CALDRECUST\Design_Data\RebarMSColumns\';

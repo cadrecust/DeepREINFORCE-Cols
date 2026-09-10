@@ -76,7 +76,9 @@ function [CS,CS1,CS2]=CSRebarElemMSColsRec3DSym(b,h,D,dbmin,NBX,NBY,...
 			    CSNC=1;
 		    else
 			    CSNC=1-(NBX2C+NBY2C)/(NBLC(1)+NBLC(2));
-		    end
+            end
+        else
+            CSNC=1;
         end
 
         % Irregularity of cutting lengths

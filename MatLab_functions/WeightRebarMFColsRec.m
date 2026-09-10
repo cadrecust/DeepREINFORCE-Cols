@@ -1,6 +1,7 @@
-function WsRebarCol=WeightRebarMFColsRec(nb3UCol,nb3LCol,db3,ws,Hcol,fcu)
+function WsRebarCol=WeightRebarMFColsRec(nb3LCol,nb3UCol,db3,ws,Hcol,...
+                                        fcu)
     
-    nb2Cut=nb3UCol-nb3LCol;
+    nb2Cut=nb3LCol-nb3UCol;
     
     Ldb=anchorBondLenCols(fcu,db3);
     
@@ -8,9 +9,9 @@ function WsRebarCol=WeightRebarMFColsRec(nb3UCol,nb3LCol,db3,ws,Hcol,fcu)
             2*nb2Cut(2)*db3(2)^2*pi/4*(0.5*Hcol+Ldb(2))+...
             2*nb2Cut(3)*db3(3)^2*pi/4*(0.5*Hcol+Ldb(3)))*ws;
         
-    AsUCol=nb3UCol(1)*db3(1)^2*pi/4+...
-           2*nb3UCol(2)*db3(2)^2*pi/4+...
-           2*nb3UCol(3)*db3(3)^2*pi/4;
+    AsUCol=nb3LCol(1)*db3(1)^2*pi/4+...
+           2*nb3LCol(2)*db3(2)^2*pi/4+...
+           2*nb3LCol(3)*db3(3)^2*pi/4;
     Wnbkeep=AsUCol*Hcol(1)*ws;
     
     WsRebarCol=Wnbkeep+Wnb2Cut;

@@ -1,4 +1,4 @@
-function [CS,CS1,CS2]=CSRebarMultiColsRec3DSymN(b,h,D,nb3Cols,dbmin,sepMin,Cc,...
+function [CS,CS1,CS2]=CSRebarMultiColsRec3DSymN(b,h,D,nb3Walls,dbmin,sepMin,Cc,...
                                            WND,WNB,WDS,WNC)
 dvs=10; % mm
 Ccx=Cc(1);
@@ -17,8 +17,8 @@ for i=2:ncols+1
     nbmaxX=(bpxy+sepMin)/(sepMin+dbmin);
 
     % Number of Rebars
-    NBLC=nb3Cols(i-1,:);
-    NBUC=nb3Cols(i,:);
+    NBLC=nb3Walls(i-1,:);
+    NBUC=nb3Walls(i,:);
     NR=2*NBLC(2)+2*NBLC(3);
     NRmax=2*nbmaxX+2*nbmaxY;
     

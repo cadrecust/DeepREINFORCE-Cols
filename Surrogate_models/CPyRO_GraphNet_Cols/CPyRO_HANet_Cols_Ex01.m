@@ -1,4 +1,3 @@
-
 clear all
 clc
 %% PIGNN for optimization design of rebar in Rectangular Concrete columns
@@ -11,12 +10,17 @@ clc
 doTraining = true;
 
 %% Load data
-A=importdata('Enhanced_Data_HK_Nb_3Db_20000.xlsx');
+A=importdata('Enhanced_Data_HK_Nb_3Db_1000.xlsx');
+
+nameClassMdl = 'XGBoost_ClassRebar_ColsRec3DSym_3Class_1000.json';
+    
+nameModelHAN='CPyRO_HANet_Cols_1000';
+nameNheadsHAN='nHeads_CPyRO_HANet_Cols_1000';
 
 DR1=A.data;
 
 n=length(DR1(:,1));
-subsize=10000;
+subsize=n;
 
 idxSubData=ceil(rand(subsize,1)*n);
 DR=DR1(idxSubData,:);
@@ -28,50 +32,66 @@ n=length(DR(:,1));
 X = DR(:,1:9);
 realCaseRDP = DR(:,17);
 
-%% Node signals from Constructability-awareness
-muX_CAGNN=[504.843089921545,...
-           505.846409173205,...
-           21.8255884127942,...
-       	   -944403.468240797,...
-           196.493663246832,...
-           196.661134580567];
-
-sigqX_CAGNN=[16420.4189519491,...
-             16307.4761081081,...
-             128.856424291668,...
-             419737593429.017,...
-             15474.1570207991,...
-             15564.4253029977];
-
-[nodesValuesGraphX,classRDP]=NodeSignals_CA_ML_ColsRec3DSym(X,muX_CAGNN,...
-                                                            sigqX_CAGNN);
-
 %% Optimum total rebar area
 AsoPlainGNN = extractdata(predictAso(X,10));
 
+%% Input features for XGBoost Class Constructability-awareness
+
+muX_CAXG=[488.8304586,...
+        489.1319591,...
+        189.9929884,...
+        191.01809,...
+        3000.902301,...
+        1.106860493,...
+        0.135363846,...
+        0.135265244,...
+        0.125941313,...
+        0.049890163,...
+        0.050449045,...
+        0.4180172,...
+        0.42301213];
+
+sigqX_CAXG=[141.1970013,...
+            141.0478877,...
+            123.3755473,...
+            123.5042091,...
+            1934.225961,...
+            0.51476088,...
+            0.045632442,...
+            0.045624957,...
+            0.056390146,...
+            0.040440429,...
+            0.041303313,...
+            0.304730409,...
+            0.309842762].^2;
+
+[nodesValuesGraphX,classRDP]=RebarClass_CA_ColsRec3DSym(X,AsoPlainGNN,...
+    muX_CAXG,sigqX_CAXG,nameClassMdl);
+
 %% Process data for training, validation and testing
 
-nSubBatches=4;
+nSubBatches=2;
+
 classRebarTrain=1;
 [dsTrain1,muYClasses1,sigsqYClasses1,XTestPIGNN1,TValidation1,XValidationPIGNN1,...
 labelsTest1,AValidation1,ATest1,dataAsTest1,AsLabelTest1,adjacencyDataTrain1,...
-meanX1,sigsqX1]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,...
+muXClass1,sigXClass1]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,...
 nSubBatches,classRebarTrain);
 
 classRebarTrain=2;
 [dsTrain2,muYClasses2,sigsqYClasses2,XTestPIGNN2,TValidation2,XValidationPIGNN2,...
 labelsTest2,AValidation2,ATest2,dataAsTest2,AsLabelTest2,adjacencyDataTrain2,...
-meanX2,sigsqX2]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,...
+muXClass2,sigXClass2]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,...
 nSubBatches,classRebarTrain);
 
 classRebarTrain=3;
 [dsTrain3,muYClasses3,sigsqYClasses3,XTestPIGNN3,TValidation3,XValidationPIGNN3,...
 labelsTest3,AValidation3,ATest3,dataAsTest3,AsLabelTest3,adjacencyDataTrain3,...
-meanX3,sigsqX3]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,nSubBatches,...
-classRebarTrain);
+muXClass3,sigXClass3]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,...
+nSubBatches,classRebarTrain);
 
 %% Training
-pignn = struct;
+parameters = struct;
 numHiddenFeatureMaps1 = 32;
 numHiddenFeatureMaps2 = 32;
 numInputFeatures = size(XTestPIGNN3,2);
@@ -81,16 +101,16 @@ sz = [numInputFeatures numHiddenFeatureMaps1];
 numOut = numHiddenFeatureMaps1;
 numIn = numInputFeatures;
 
-pignn.Embedding1.Weights = initializeGlorot(sz,numOut,numIn,"double");
-pignn.Embedding1.b = initializeZeros([1,numOut]);
+parameters.Embedding1.Weights = initializeGlorot(sz,numOut,numIn,"double");
+parameters.Embedding1.b = initializeZeros([1,numOut]);
 
 % Node embedding / Fully connected layer
 sz = [numInputFeatures numHiddenFeatureMaps2];
 numOut = numHiddenFeatureMaps2;
 numIn = numInputFeatures;
 
-pignn.Embedding2.Weights = initializeGlorot(sz,numOut,numIn,"double");
-pignn.Embedding2.b = initializeZeros([1,numOut]);
+parameters.Embedding2.Weights = initializeGlorot(sz,numOut,numIn,"double");
+parameters.Embedding2.b = initializeZeros([1,numOut]);
 
 
 % Node embedding / Fully connected layer
@@ -98,8 +118,8 @@ sz = [numInputFeatures numHiddenFeatureMaps1];
 numOut = numHiddenFeatureMaps1;
 numIn = numInputFeatures;
 
-pignn.Embedding3.Weights = initializeGlorot(sz,numOut,numIn,"double");
-pignn.Embedding3.b = initializeZeros([1,numOut]);
+parameters.Embedding3.Weights = initializeGlorot(sz,numOut,numIn,"double");
+parameters.Embedding3.b = initializeZeros([1,numOut]);
 
 % Graph attention operation
 numHeads=struct;
@@ -112,35 +132,35 @@ sz = [numHiddenFeatureMaps2 numHiddenFeatureMaps2];
 numOut = numHiddenFeatureMaps2;
 numIn = numHiddenFeatureMaps2;
 
-pignn.attn1.Weights.linearWeights = initializeGlorot(sz,numOut,numIn,'double');
-pignn.attn1.Weights.attentionWeights = initializeGlorot([numOut 2],1,2*numOut,'double');
+parameters.attn1.Weights.linearWeights = initializeGlorot(sz,numOut,numIn,'double');
+parameters.attn1.Weights.attentionWeights = initializeGlorot([numOut 2],1,2*numOut,'double');
 
 % Case 2 attention layer
 sz = [numHiddenFeatureMaps2 numHiddenFeatureMaps2];
 numOut = numHiddenFeatureMaps2;
 numIn = numHiddenFeatureMaps2;
 
-pignn.attn2.Weights.linearWeights = initializeGlorot(sz,numOut,numIn,'double');
-pignn.attn2.Weights.attentionWeights = initializeGlorot([numOut 2],1,2*numOut,'double');
+parameters.attn2.Weights.linearWeights = initializeGlorot(sz,numOut,numIn,'double');
+parameters.attn2.Weights.attentionWeights = initializeGlorot([numOut 2],1,2*numOut,'double');
 
 % Case 3 attention layer
 sz = [numHiddenFeatureMaps2 numHiddenFeatureMaps2];
 numOut = numHiddenFeatureMaps2;
 numIn = numHiddenFeatureMaps2;
 
-pignn.attn3.Weights.linearWeights = initializeGlorot(sz,numOut,numIn,'double');
-pignn.attn3.Weights.attentionWeights = initializeGlorot([numOut 2],1,2*numOut,'double');
+parameters.attn3.Weights.linearWeights = initializeGlorot(sz,numOut,numIn,'double');
+parameters.attn3.Weights.attentionWeights = initializeGlorot([numOut 2],1,2*numOut,'double');
 
 % Semantic Attention Parameters
 hidden_dim_semantic = 32;  % Dimension for semantic attention space
 
-pignn.SemanticAttention.WeightsClass{1} = initializeGlorot([numHiddenFeatureMaps2, hidden_dim_semantic], ...
+parameters.SemanticAttention.WeightsClass{1} = initializeGlorot([numHiddenFeatureMaps2, hidden_dim_semantic], ...
      hidden_dim_semantic, numHiddenFeatureMaps2, "double");
-pignn.SemanticAttention.WeightsClass{2} = initializeGlorot([numHiddenFeatureMaps2, hidden_dim_semantic], ...
+parameters.SemanticAttention.WeightsClass{2} = initializeGlorot([numHiddenFeatureMaps2, hidden_dim_semantic], ...
      hidden_dim_semantic, numHiddenFeatureMaps2, "double");
-pignn.SemanticAttention.WeightsClass{3} = initializeGlorot([numHiddenFeatureMaps2, hidden_dim_semantic], ...
+parameters.SemanticAttention.WeightsClass{3} = initializeGlorot([numHiddenFeatureMaps2, hidden_dim_semantic], ...
      hidden_dim_semantic, numHiddenFeatureMaps2, "double");
-pignn.SemanticAttention.SemanticQuery = initializeGlorot([hidden_dim_semantic, 1], ...
+parameters.SemanticAttention.SemanticQuery = initializeGlorot([hidden_dim_semantic, 1], ...
      1, hidden_dim_semantic, "double");
 
 % Case 1 Decoder: Fully Connected Layer
@@ -148,8 +168,8 @@ sz = [numHiddenFeatureMaps2 numHiddenFeatureMaps1];
 numOut = numHiddenFeatureMaps1;
 numIn = numHiddenFeatureMaps2;
 
-pignn.Decoder1.Weights = initializeGlorot(sz,numOut,numIn,"double");
-pignn.Decoder1.b = initializeZeros([1,numOut]);
+parameters.Decoder1.Weights = initializeGlorot(sz,numOut,numIn,"double");
+parameters.Decoder1.b = initializeZeros([1,numOut]);
 
 % Case 2 Decoder: Fully Connected Layer
 numClasses = 1;
@@ -157,8 +177,8 @@ sz = [numHiddenFeatureMaps1 numClasses];
 numOut = numClasses;
 numIn = numHiddenFeatureMaps1;
 
-pignn.Decoder2.Weights = initializeGlorot(sz,numOut,numIn,"double");
-pignn.Decoder2.b = initializeZeros([1,numOut]);
+parameters.Decoder2.Weights = initializeGlorot(sz,numOut,numIn,"double");
+parameters.Decoder2.b = initializeZeros([1,numOut]);
 
 %% Initialize training
 
@@ -176,15 +196,18 @@ groupSubPlot(monitor,"Loss",["TrainingLoss","ValidationLoss"])
 
 nbatches=nSubBatches*3; % multiply by 3 (because we have three types of
                         % rebar designs): class 1, class 2, class 3
-numEpochs = floor(800/nbatches);
+numEpochs = floor(1200/nbatches);
 
-warmUpEpochsMr = 100;
-NrampUpEpochsMr = 0;
-warmUpEpochsKxy = 100;
-NrampUpEpochsKxy = 320;
+warmUpEpochsMr = 10;
+NrampUpEpochsMr = 50;
+warmUpEpochsKxy = 50;
+NrampUpEpochsKxy = 140;
+fullMr=50;
+fullKxy = 1200;
 
 warmUpEpochs=[warmUpEpochsMr,warmUpEpochsKxy];
 NrampUpEpochs=[NrampUpEpochsMr,NrampUpEpochsKxy];
+fullEpochs=[fullMr,fullKxy];
 
 initialLearnRate = 0.02;
 learnRateDecay = 0.001;
@@ -287,15 +310,15 @@ while epoch < numEpochs && ~monitor.Stop
         end
         
         % Evaluate the model loss and gradients
-        [loss, gradients] = dlfeval(@modelLossPIGNN1fc1GAT1fcPar, pignn, ...
-            XBCTrain, ATrain, TTrain, XTrainPIGNN, pdeCoeffsTrain, numHeads, ...
-            muY, sigsqY, classRebarTrain,iteration,warmUpEpochs,NrampUpEpochs);
-        
+        [loss,gradients] = dlfeval(@modelLoss2fc1HGAT2fc,parameters,...
+                XBCTrain,ATrain,TTrain,XTrainPIGNN,pdeCoeffsTrain,numHeads,...
+                classRebarTrain,iteration,warmUpEpochs,NrampUpEpochs,fullEpochs);
+            
         lossHistory(iteration,1) = loss;
 
         % Update the network parameters using adamupdate
-        [pignn, averageGrad, averageSqGrad] = ...
-            adamupdate(pignn, gradients, averageGrad, ...
+        [parameters, averageGrad, averageSqGrad] = ...
+            adamupdate(parameters, gradients, averageGrad, ...
                        averageSqGrad, iteration, learningRate);
         
         % Update the training progress monitor
@@ -314,7 +337,7 @@ while epoch < numEpochs && ~monitor.Stop
                    ~isempty(AValidation{1, valClass}) && ...
                    ~isempty(TValidation{1, valClass})
                     
-                    YValidation = model1FC1GAT1FC(pignn, XValidationPIGNN{1, valClass}, ...
+                    YValidation = model1FC1GAT1FC(parameters, XValidationPIGNN{1, valClass}, ...
                         AValidation{1, valClass}, numHeads, false, valClass);
                     
                     valLoss = mse(YValidation, TValidation{1, valClass}, DataFormat="BC");
@@ -343,17 +366,17 @@ while epoch < numEpochs && ~monitor.Stop
         end
     end
 end
-save('CPyRO_HANet_Cols_KxyMxy_10000',"pignn")
-save('nHeads_CPyRO_HANet_Cols_KxyMxy_10000','numHeads')
+save(nameModelHAN,"parameters")
+save(nameNheadsHAN,'numHeads')
 
 %% Test
 if doTraining
     classRebarTrain=1;
-    YTest1 = model1FC1GAT1FC(pignn,XTestPIGNN1,ATest1,numHeads,false,classRebarTrain);
+    YTest1 = model1FC1GAT1FC(parameters,XTestPIGNN1,ATest1,numHeads,false,classRebarTrain);
     classRebarTrain=2;
-    YTest2 = model1FC1GAT1FC(pignn,XTestPIGNN2,ATest2,numHeads,false,classRebarTrain);
+    YTest2 = model1FC1GAT1FC(parameters,XTestPIGNN2,ATest2,numHeads,false,classRebarTrain);
     classRebarTrain=3;
-    YTest3 = model1FC1GAT1FC(pignn,XTestPIGNN3,ATest3,numHeads,false,classRebarTrain);
+    YTest3 = model1FC1GAT1FC(parameters,XTestPIGNN3,ATest3,numHeads,false,classRebarTrain);
 
     YTest = [YTest1;
              YTest2;
@@ -372,8 +395,6 @@ else
              YTest2;
              YTest3];
 end
-
-
 labelsTest = [labelsTest1;
               labelsTest2;
               labelsTest3];
@@ -386,10 +407,11 @@ dataAsTest=[dataAsTest1';
 
 AsLabelTest=[AsLabelTest1;AsLabelTest2;AsLabelTest3];
 
+
 lossTest = mse(YTest,labelsTest,DataFormat="BC");
 disp('MSE on portion distribution of reinforcement')
-disp(lossTest)
 
+disp(lossTest)
 % Denormalize targets and outputs
 for i=1:ntest
     i1=(i-1)*3+1;
@@ -401,7 +423,7 @@ for i=1:ntest
 end
 
 %% Performance assessment - Per rebar group
-
+numNodesGNN=3;
 mre = [];
 wc=0;
 bc=0;
@@ -412,8 +434,8 @@ Ypvt2=dlarray([]);
 YAo3=dlarray([]);
 Ypvt3=dlarray([]);
 for i=1:ntest
-    i1=(i-1)*3+1;
-    i2=(i)*3;
+    i1=(i-1)*numNodesGNN+1;
+    i2=(i)*numNodesGNN;
 
     Ytl(i,:)=labelsTest([i1:i2]',1)';
     Yt(i,1)=sum(Ytl(i,:));
@@ -543,7 +565,7 @@ hold on
 legend(strcat('Data ','R = ',num2str(BT1(1))),'Y=T','Fit')
 xlabel('$Y$',interpreter='latex')
 ylabel('$\hat{Y}$',interpreter='latex')
-title({strcat('True Solution vs PIHAN ', ' solution:'),'Optimum rebar area of a Column',...
+title({strcat('True Solution vs PIGNN ', ' solution:'),'Optimum rebar area of a Column',...
     'Corners'},interpreter='latex') 
 hold on
 grid on
@@ -561,7 +583,7 @@ hold on
 legend(strcat('Data ','R = ',num2str(BT2(1))),'Y=T','Fit')
 xlabel('$Y$',interpreter='latex')
 ylabel('$\hat{Y}$',interpreter='latex')
-title({strcat('True Solution vs PIHAN ', ' solution:'),'Optimum rebar area of a Column',...
+title({strcat('True Solution vs PIGNN ', ' solution:'),'Optimum rebar area of a Column',...
     'Top - Bottom'},interpreter='latex') 
 hold on
 grid on
@@ -578,7 +600,7 @@ hold on
 legend(strcat('Data ','R = ',num2str(BT3(1))),'Y=T','Fit')
 xlabel('$Y$',interpreter='latex')
 ylabel('$\hat{Y}$',interpreter='latex')
-title({strcat('True Solution vs PIHAN ', ' solution:'),'Optimum rebar area of a Column',...
+title({strcat('True Solution vs PIGNN ', ' solution:'),'Optimum rebar area of a Column',...
     'Left - right'},interpreter='latex') 
 hold on
 grid on
@@ -599,8 +621,8 @@ Ypvt1=dlarray([]);
 YAo2=dlarray([]);
 Ypvt2=dlarray([]);
 for i=1:ntest
-    i1=(i-1)*3+1;
-    i2=(i)*3;
+    i1=(i-1)*numNodesGNN+1;
+    i2=(i)*numNodesGNN;
 
     Ytl(i,:)=labelsTest([i1:i2]',1)';
     Yt(i,1)=sum(Ytl(i,:));
@@ -697,7 +719,7 @@ hold on
 legend(strcat('Data ','R = ',num2str(BT1(1))),'Y=T','Fit')
 xlabel('$Y$',interpreter='latex')
 ylabel('$\hat{Y}$',interpreter='latex')
-title({strcat('True Solution vs PIHAN ', ' solution:'),'Optimum rebar area of a Column',...
+title({strcat('True Solution vs PIGNN ', ' solution:'),'Optimum rebar area of a Column',...
     'Top - Bottom'},interpreter='latex') 
 hold on
 grid on
@@ -714,7 +736,7 @@ hold on
 legend(strcat('Data ','R = ',num2str(BT2(1))),'Y=T','Fit')
 xlabel('$Y$',interpreter='latex')
 ylabel('$\hat{Y}$',interpreter='latex')
-title({strcat('True Solution vs PIHAN ', ' solution:'),'Optimum rebar area of a Column',...
+title({strcat('True Solution vs PIGNN ', ' solution:'),'Optimum rebar area of a Column',...
     'Left - right'},interpreter='latex') 
 hold on
 grid on
@@ -735,8 +757,8 @@ Ypvt1=dlarray([]);
 YAo2=dlarray([]);
 Ypvt2=dlarray([]);
 for i=1:ntest
-    i1=(i-1)*3+1;
-    i2=(i)*3;
+    i1=(i-1)*numNodesGNN+1;
+    i2=(i)*numNodesGNN;
 
     Ytl(i,:)=labelsTest([i1:i2]',1)';
     Yt(i,1)=sum(Ytl(i,:));
@@ -833,7 +855,7 @@ hold on
 legend(strcat('Data ','R = ',num2str(BT1(1))),'Y=T','Fit')
 xlabel('$Y (mm^2)$',interpreter='latex')
 ylabel('$\hat{Y} (mm^2)$',interpreter='latex')
-title({strcat('True vs PIHAN ', ' solution:'),'Optimum rebar area of a Column',...
+title({strcat('True vs Plain GNN ', ' solution:'),'Optimum rebar area of a Column',...
     'Top - Bottom'},interpreter='latex') 
 hold on
 grid on
@@ -850,7 +872,7 @@ hold on
 legend(strcat('Data ','R = ',num2str(BT2(1))),'Y=T','Fit')
 xlabel('$Y (mm^2)$',interpreter='latex')
 ylabel('$\hat{Y} (mm^2)$',interpreter='latex')
-title({strcat('True vs PIHAN ', ' solution:'),'Optimum rebar area of a Column',...
+title({strcat('True vs Plain GNN ', ' solution:'),'Optimum rebar area of a Column',...
     'Left - right'},interpreter='latex') 
 hold on
 grid on
@@ -970,7 +992,7 @@ hold on
 legend(strcat('Data ','R = ',num2str(BT1(1))),'Y=T','Fit')
 xlabel('$Y (mm^2)$',interpreter='latex')
 ylabel('$\hat{Y} (mm^2)$',interpreter='latex')
-title({strcat('True vs Plain PIHAN ', ' solution:'),'Optimum rebar area of a Column',...
+title({strcat('True vs Plain GNN ', ' solution:'),'Optimum rebar area of a Column',...
     'Top - Bottom'},interpreter='latex') 
 hold on
 grid on
@@ -987,7 +1009,7 @@ hold on
 legend(strcat('Data ','R = ',num2str(BT2(1))),'Y=T','Fit')
 xlabel('$Y (mm^2)$',interpreter='latex')
 ylabel('$\hat{Y} (mm^2)$',interpreter='latex')
-title({strcat('True vs PIHAN ', ' solution:'),'Optimum rebar area of a Column',...
+title({strcat('True vs Plain GNN ', ' solution:'),'Optimum rebar area of a Column',...
     'Left - right'},interpreter='latex') 
 hold on
 grid on
@@ -1006,8 +1028,8 @@ bc=0;
 YAo1=dlarray([]);
 Ypvt1=dlarray([]);
 for i=1:ntest
-    i1=(i-1)*3+1;
-    i2=(i)*3;
+    i1=(i-1)*numNodesGNN+1;
+    i2=(i)*numNodesGNN;
 
     Ytl(i,:)=labelsTest([i1:i2]',1)';
     Yt(i,1)=sum(Ytl(i,:));
@@ -1075,7 +1097,7 @@ hold on
 legend(strcat('Data ','R = ',num2str(BT1(1))),'Y=T','Fit')
 xlabel('$Y$',interpreter='latex')
 ylabel('$\hat{Y}$',interpreter='latex')
-title({strcat('True Solution vs PIHAN ', ' solution:'),'Optimum rebar area of a Column',...
+title({strcat('True Solution vs PIGNN ', ' solution:'),'Optimum rebar area of a Column',...
     'Whole section'},interpreter='latex') 
 hold on
 grid on
@@ -1149,7 +1171,7 @@ function [adjacency,features] = preprocessPredictorsAsPlainGNN(adjacencyData,XDa
     adjacency = sparse([]);
     features = [];
     numNodes=size(XData,1);
-    numFeatures=size(XData,2)
+    numFeatures=size(XData,2);
     for i = 1:size(adjacencyData, 3)
         
         A = adjacencyData(1:numNodes,1:numNodes,i);
@@ -1241,7 +1263,7 @@ function Y = model1FC1GAT1FC(parameters,X,A,numHeads,training,classRDP)
 
         Z1 = X * parameters.Embedding1.Weights + parameters.Embedding1.b;
         Z1 = elu(Z1);
-        Z1 = dropout(Z1,0.1,training);
+        Z1 = SelectiveDropout(Z1,0.5,true,nodesignal);
 
         weights1 = parameters.attn1.Weights;
         numHeadsAttention1 = numHeads.attn1;
@@ -1255,7 +1277,7 @@ function Y = model1FC1GAT1FC(parameters,X,A,numHeads,training,classRDP)
         nodesignal=[1,0,1];
         Z1 = X * parameters.Embedding2.Weights + parameters.Embedding2.b;
         Z1 = elu(Z1);
-        Z1 = dropout(Z1,0.1,training);
+        Z1 = SelectiveDropout(Z1,0.5,true,nodesignal);
 
         weights2 = parameters.attn2.Weights;
         numHeadsAttention2 = numHeads.attn2;
@@ -1269,7 +1291,7 @@ function Y = model1FC1GAT1FC(parameters,X,A,numHeads,training,classRDP)
         nodesignal=[1,1,1];
         Z1 = X * parameters.Embedding3.Weights + parameters.Embedding3.b;
         Z1 = elu(Z1);
-        Z1 = dropout(Z1,0.1,training);
+        Z1 = SelectiveDropout(Z1,0.5,true,nodesignal);
 
         weights3 = parameters.attn3.Weights;
         numHeadsAttention3 = numHeads.attn3;
@@ -1285,37 +1307,21 @@ function Y = model1FC1GAT1FC(parameters,X,A,numHeads,training,classRDP)
     % Learn to weight the three GAT outputs
     [Z2, semantic_weights] = semanticAttentionHAN([Z21, Z22, Z23], ...
         parameters.SemanticAttention, training);
-    
+    Z2 = elu(Z2);
+    Z2 = SelectiveDropout(Z2,0.5,true,nodesignal);
+
     % Decoder layer 1
     Z3 = Z2 * parameters.Decoder1.Weights + parameters.Decoder1.b;
     Z4 = elu(Z3);
-    Z4 = dropout(Z4,0.1,training);
+    Z4 = SelectiveDropout(Z4,0.5,true,nodesignal);
 
     % Decoder layer 2
     Z5 = Z4 * parameters.Decoder2.Weights + parameters.Decoder2.b;
-    Z5 = SelectiveDropout(Z5, 0.4, true, nodesignal);
     Z5 = elu(Z5);
+    Z5 = SelectiveDropout(Z5, 0.5, true, nodesignal);
 
     Y = decompSoftmax(Z5) ;
 end
-function Y=decompSoftmax(x)
-    
-    % 1. Reshape to 3 x (N/3)   →  each column becomes one group of 3 elements
-    X = reshape(x, 3, []);        
-    
-    % 3. Apply softmax → it will be applied independently to each column
-    Y = softmax(X,DataFormat="CB"); % softmax works along the 'C' dimension
-    
-    % 4. Reshape back to original column vector shape
-    Y = reshape(Y, [], 1);           
-end
-
-function y = elu(x)
-
-y = max(0, x) + (exp(min(0, x)) -1);
-
-end
-
 
 function [aggregated_features, attention_weights] = semanticAttentionHAN(class_features, params, training)
     % HAN-style semantic attention - With proper data formats
@@ -1347,6 +1353,7 @@ function [aggregated_features, attention_weights] = semanticAttentionHAN(class_f
     attention_scores = reshape(attention_scores_3d, N, 3);  % [N, 3]
     
     % Step 4: Temperature scaling and softmax
+    %attention_scores_scaled = attention_scores / params.Temperature;
     attention_weights = softmax(attention_scores,DataFormat = "BC");
     
     % Step 5: Dropout
@@ -1362,19 +1369,37 @@ function [aggregated_features, attention_weights] = semanticAttentionHAN(class_f
     
 end
 
+function Y=decompSoftmax(x)
+    
+    % 1. Reshape to 3 x (N/3)   →  each column becomes one group of 3 elements
+    X = reshape(x, 3, []);        
+    
+    % 3. Apply softmax → it will be applied independently to each column
+    Y = softmax(X,DataFormat="CB"); % softmax works along the 'C' dimension
+    
+    % 4. Reshape back to original column vector shape
+    Y = reshape(Y, [], 1);           
+end
+
+function y = elu(x)
+
+y = max(0, x) + (exp(min(0, x)) -1);
+
+end
+
 function Y = GNNAsModel2FC1GAT2FC(parameters,X,A,numHeads)
     
     Z1= X * parameters.Embedding1.Weights + parameters.Embedding1.b;
-    Z1 = relu(Z1) ;
+    Z1 = elu(Z1) ;
     
     Z2= Z1 * parameters.Embedding2.Weights + parameters.Embedding2.b;
-    Z2 = relu(Z2) ;
+    Z2 = elu(Z2) ;
 
     weights1 = parameters.attn1.Weights;
     numHeadsAttention1 = numHeads.attn1;
     
     [Z3,~] = graphAttention(Z2,A,weights1,numHeadsAttention1,"cat");
-    Z3  = elu(Z3) ;
+    Z3  = relu(Z3) ;
     
     Z4= Z3 * parameters.Decoder1.Weights + parameters.Decoder1.b;
     Z4 = relu(Z4) ;
@@ -1383,12 +1408,12 @@ function Y = GNNAsModel2FC1GAT2FC(parameters,X,A,numHeads)
     Y = Z5 ;
 end
 
-function [loss, gradients] = modelLossPIGNN1fc1GAT1fcPar(pignn, ...
-    XBCTrain, A, TTrain, XTrainPIGNN, pdeCoeffs, numHeads, muY, sigsqY, ...
-    classRDP,epoch,warmUpEpochs,NrampUpEpochs)
+function [loss, gradients] = modelLoss2fc1HGAT2fc(parameters, ...
+    XBCTrain,A, TTrain, XTrain, pdeCoeffs, numHeads, classRDP, epoch, ...
+    warmUpEpochs,NrampUpEpochs,fullEpochs)
     
     %% 1. Forward pass through GNN
-    U_norm = model1FC1GAT1FC(pignn,XTrainPIGNN,A,numHeads, true, classRDP);
+    U_norm = model1FC1GAT1FC(parameters,XTrain,A,numHeads, true, classRDP);
     
     Es=200e3 ;
     ecu=0.0035;
@@ -1398,8 +1423,6 @@ function [loss, gradients] = modelLossPIGNN1fc1GAT1fcPar(pignn, ...
     nmodels=size(pdeCoeffs,2);
     
     %% Denormalize once (for physics)
-    mu   = muY';          % [mu1, mu2, mu3]
-    sig  = sqrt(sigsqY)'; % [sig1, sig2, sig3]
     U_denorm = U_norm ;
     lossFxFy = dlarray(zeros(nmodels,1));
     avLossPhysics = 0;
@@ -1422,7 +1445,7 @@ function [loss, gradients] = modelLossPIGNN1fc1GAT1fcPar(pignn, ...
         Pu=-pdeCoeffs(8,nm);
         Aso = pdeCoeffs(9,nm);
 
-        U_denorm(idx,1) = (U_norm(idx,1) .* sig + mu).*Aso;
+        U_denorm(idx,1) = (U_norm(idx,1)).*Aso;
 
         %% ISR
         bp = b-2*Cc-2*dvs;
@@ -1449,6 +1472,10 @@ function [loss, gradients] = modelLossPIGNN1fc1GAT1fcPar(pignn, ...
         asb2 = tw2 .* hp ;
         ast2 = 2.*asb2;
         
+        % Total area
+        Asx = AsC*0.5 + AsTB*2;
+        Asy = AsC*0.5 + AsLR*2;
+
         %% Compute neural axis for each collocation point (cross-section)
         %% XD
         [yi1]=distrColRecISRtDLarray(h,Cc,tw1,minSep);
@@ -1461,7 +1488,7 @@ function [loss, gradients] = modelLossPIGNN1fc1GAT1fcPar(pignn, ...
              ast2 .* di1(4) + ...
              ast2 .* di1(5) + ...
              (asb1+asb0) .* di1(6) ;
-        
+
         f21 = Pu - Es * ecu * (ast0 + ast1 + ast2); 
         f31 = (0.45 .* b .* fcu) ;
         root1 = sqrt( f21.^2 + 4 .* f31 .*Es.*ecu.*f11);
@@ -1550,10 +1577,19 @@ function [loss, gradients] = modelLossPIGNN1fc1GAT1fcPar(pignn, ...
         
         % Breler's formula (Load contour method)
         Mxyratio = (Mxratio + Myratio) ;
-        MxyTarget = zeros(size(Mxyratio),"like",Mxyratio);
-        lossMxyratioMSE = mse(Mxyratio,MxyTarget);
         
-        LossMRatio = LossMRatio + Mxyratio/nmodels ;
+        MxyTarget = zeros(size(Mxyratio),"like",Mxyratio);
+
+        lossMxyrMSE = mse(Mxyratio,MxyTarget);
+        %{
+        % First derivative
+        Mrxx = dlgradient(sum(Mxyratio,"all"),Asx,EnableHigherDerivatives=true) ;
+        Mrxy = dlgradient(sum(Mxyratio,"all"),Asy,EnableHigherDerivatives=true) ;
+        
+        lossMxyrxMSE = mse(Mrxx,MxyTarget,DataFormat="CB");
+        lossMxyryMSE = mse(Mrxy,MxyTarget,DataFormat="CB");
+        %}
+        LossMRatio = LossMRatio + lossMxyrMSE/nmodels ;
     end
     
     %% Boundary Condition loss 
@@ -1562,50 +1598,87 @@ function [loss, gradients] = modelLossPIGNN1fc1GAT1fcPar(pignn, ...
     
     LossBC=lambdaU*avLossBC ;
     
+    %% Sum of losses
+    
     %% Physics loss
     maxLossPhysics = max(lossFxFy);
     warmUpEpochsMr=warmUpEpochs(1);
     warmUpEpochsKxy=warmUpEpochs(2);
-
+    fullEpochsMr = fullEpochs(1);
+    fullEpochsKxy = fullEpochs(2);
+    
     NrampUpEpochsMr=NrampUpEpochs(1);
     NrampUpEpochsKxy=NrampUpEpochs(2);
 
     % Combine the losses. Use a weighted linear combination 
     % of loss (lossF and lossU) terms.
-    if epoch<warmUpEpochsKxy
-        lambdaF = 0.0; % Weighting factor for Loss on Physics
-    end
+    
     if epoch<warmUpEpochsMr
-        lambdaM = 0.0;
+
+        loss = LossBC ;
     end
 
-    if all([epoch>=warmUpEpochsKxy,epoch<warmUpEpochsKxy+NrampUpEpochsKxy])
-        lambdaF = (0.01/maxLossPhysics)/(NrampUpEpochsKxy)*(epoch-warmUpEpochsKxy); % Weighting factor for Loss on Physics
+    if all([epoch>=warmUpEpochsKxy,epoch<NrampUpEpochsKxy])
+        lambdaF = (0.01/maxLossPhysics)/(NrampUpEpochsKxy-warmUpEpochsKxy)*...
+                    (epoch-warmUpEpochsKxy); % Weighting factor for Loss on Physics
+        
+        LossPhysics = lambdaF * avLossPhysics ;
+        loss = LossBC + LossPhysics ;
     end
     
-    if all([epoch>=warmUpEpochsMr,epoch<warmUpEpochsMr+NrampUpEpochsMr])
-        lambdaM = 0.0005/NrampUpEpochsMr*(epoch-warmUpEpochsMr);
+    if all([epoch>=warmUpEpochsMr,epoch<NrampUpEpochsMr])
+        lambdaM = 0.0005-0.0005/(NrampUpEpochsMr-warmUpEpochsMr)*...
+                    (epoch-warmUpEpochsMr);
+        
+        LossMRatio = lambdaM * LossMRatio ;
+        loss = LossBC + LossMRatio;
     end
-
-    if epoch>=warmUpEpochsKxy+NrampUpEpochsKxy
+    
+    if all([epoch>=NrampUpEpochsKxy,epoch<fullEpochsKxy])
         lambdaF = 0.01/maxLossPhysics; % Weighting factor for Loss on Physics
-    end
 
-    if epoch>=warmUpEpochsMr+NrampUpEpochsMr
-        lambdaM = 0.0;
+        LossPhysics = lambdaF * avLossPhysics ;
+        loss = LossBC + LossPhysics ;
     end
     
-    LossPhysics = lambdaF * avLossPhysics ;
-    LossMRatio = lambdaM * LossMRatio ;
+    if all([epoch>=NrampUpEpochsMr,epoch<fullEpochsMr])
+        
+        loss = LossBC;
+    end
+    
+    if epoch>=fullEpochsKxy
+        loss = LossBC ;
+    end
+    
+    if all([epoch>=fullEpochsMr,epoch<warmUpEpochsKxy])
+        loss = LossBC ;
+    end
+    
     
     %% Sum of losses
-    loss = LossBC + LossMRatio + LossPhysics;
+    %loss = LossBC + LossMRatio + LossPhysics;
     
     loss = dlarray(loss);
     
     %% Calculate gradients with respect to the learnable parameters.
-    gradients = dlgradient(loss, pignn);
+    gradients = dlgradient(loss, parameters);
 
+end
+
+function [distrRebar]=distrColRecISRtDLarray(h,hrec,t,minSep)
+    nISR=4;
+	dvs=10;
+	hp=h-2*hrec-2*dvs;
+    
+    dLt2 = (hp-2*minSep)/nISR;
+
+    distrRebar=dlarray([-0.5*hp + 0.5*t;
+                        -0.5*hp + 0.5*t + minSep + dLt2*(0) + dLt2*0.5; ...
+                        -0.5*hp + 0.5*t + minSep + dLt2*(1) + dLt2*0.5; ...
+                        -0.5*hp + 0.5*t + minSep + dLt2*(2) + dLt2*0.5; ...
+                        -0.5*hp + 0.5*t + minSep + dLt2*(3) + dLt2*0.5; ...
+                        0.5*hp - 0.5*t]);
+    
 end
 
 function [outputFeatures,normAttentionCoeff] = graphAttention(inputFeatures,adjacency,weights,numHeads,aggregation)
@@ -1674,20 +1747,18 @@ parameter = dlarray(parameter);
 
 end
 
-function [distrRebar]=distrColRecISRtDLarray(h,hrec,t,minSep)
-    nISR=4;
-	dvs=10;
-	hp=h-2*hrec-2*dvs;
-    
-    dLt2 = (hp-2*minSep)/nISR;
+function ANorm = normalizeAdjacency(A)
 
-    distrRebar=dlarray([-0.5*hp + 0.5*t;
-                        -0.5*hp + 0.5*t + minSep + dLt2*(0) + dLt2*0.5; ...
-                        -0.5*hp + 0.5*t + minSep + dLt2*(1) + dLt2*0.5; ...
-                        -0.5*hp + 0.5*t + minSep + dLt2*(2) + dLt2*0.5; ...
-                        -0.5*hp + 0.5*t + minSep + dLt2*(3) + dLt2*0.5; ...
-                        0.5*hp - 0.5*t]);
-    
+% Add self connections to adjacency matrix.
+A = A + speye(size(A));
+
+% Compute inverse square root of degree.
+degree = sum(A, 2);
+degreeInvSqrt = sparse(sqrt(1./degree));
+
+% Normalize adjacency matrix.
+ANorm = diag(degreeInvSqrt) * A * diag(degreeInvSqrt);
+
 end
 
 function varargout = trainingPartitions(numObservations,splits)
@@ -1739,56 +1810,102 @@ end
 end
 
 
-function [nodeSignals,classRDP]=NodeSignals_CA_ML_ColsRec3DSym(X,muX,sigsqX)
+function [nodeSignals, classRDP] = RebarClass_CA_ColsRec3DSym(X, AsGNN, ...
+    muX, sigsqX, modelPath)
     
     %% Features
-    b=X(:,1);
-    h=X(:,2);
-    
-    features = [b,h, X(:,4:7)]; 
-    
-    numObservations=size(features,1);
+    numObservations = size(X,1);
 
-    % Normalizing data for CA-ML
-    %muX = mean(features);
-    %sigsqX = var(features,1);
-
-    features = (features - muX)./sqrt(sigsqX);
-
-    %% Load and predict
-    
-    loadedData = load('AdaBoost_ClassRebar_ColsRec3DSym_3Class_20000.mat');
-    % Inspect what variables are inside the .mat file (run once)
-    disp(fieldnames(loadedData));
-    
-    modelName = 'AdaBoost_ClassRebar_ColsRec3DSym_3Class';   
-    if isfield(loadedData, modelName)
-        AdaBoostModel = loadedData.(modelName);
-    else
-        % Fallback: take the first (and usually only) variable
-        fn = fieldnames(loadedData);
-        AdaBoostModel = loadedData.(fn{1});
-        warning('Using variable "%s" from the .mat file', fn{1});
+    b = X(:,1);
+    h = X(:,2);
+    fcu1 = X(:,3);
+    pu1 = X(:,5);
+    ex1 = X(:,6);
+    ey1 = X(:,7);
+    mux1 = X(:,8);
+    muy1 = X(:,9);
+    bhratio = b./h;
+    b60 = 60./b;
+    h60 = 60./h;
+    punorm = pu1 ./ (b .* h .* fcu1);
+    mux_norm = mux1 ./ (b.* h.^2 .* fcu1) ;
+    muy_norm = muy1 ./ (h.* b.^2 .* fcu1) ;
+    ex1_h = ex1./h;
+    ey1_b = ey1./b;
+    As = zeros(numObservations,1);
+    for i=1:numObservations
+        idx=(i-1)*3+1:i*3;
+        As(i,1)=sum(AsGNN(idx,1));
     end
     
-    % Call model
-    [classRDP, ~] = predict(AdaBoostModel, features);
-    classRDP = str2double(string(classRDP));
-
-    %% Call model
+    % Note: Adjust based on your actual feature columns
+    % Your model expects: b, h, ex1, ey1, As, b_h_ratio, b60_ratio, h60_ratio, 
+    % Pu1_normalized, Mux1_normalized, Muy1_normalized, ex1_h_ratio, ey1_b_ratio
+    % But you're currently using X(:,4:7) which may not match
+    features = [b, h, ex1, ey1, As, bhratio, b60,...
+                h60, punorm, mux_norm, muy_norm, ex1_h, ey1_b]; 
     
-    nodeSignals = zeros(numObservations,3);
-    for i=1:numObservations
-        if classRDP(i,1) ==1
-            nodeSignals(i,:)=[1,1,0];
-        elseif classRDP(i,1) ==2
-            nodeSignals(i,:)=[1,0,1];
-        elseif classRDP(i,1) ==3
-            nodeSignals(i,:)=[1,1,1];
+    % Normalizing data for CA-ML
+    features = (features - muX) ./ sqrt(sigsqX);
+
+    %% Load and predict using XGBoost JSON model
+    
+    % Check if the model file exists
+    if ~exist(modelPath, 'file')
+        error('Model file %s not found. Please check the path.', modelPath);
+    end
+    % mdlXGBoostClass = importModelFromXGBoost(modelPath);
+
+    % Make predictions
+    classRDP = predict_xgboost_python(modelPath, features)';
+
+    % classRDP = predict(mdlXGBoostClass, features);
+
+    %% Call model for node signals
+    nodeSignals = zeros(numObservations, 3);
+    for i = 1:numObservations
+        if classRDP(i) == 1
+            nodeSignals(i,:) = [1, 1, 0];
+        elseif classRDP(i) == 2
+            nodeSignals(i,:) = [1, 0, 1];
+        elseif classRDP(i) == 3
+            nodeSignals(i,:) = [1, 1, 1];
+        else
+            error('Invalid class prediction: %d', classRDP(i));
         end
     end
     nodeSignals = dlarray(nodeSignals);
 end
+
+function classRDP = predict_xgboost_python(modelPath, features)
+    % Verify XGBoost is available in Python
+    try
+        py.importlib.import_module('xgboost');
+    catch
+        error('Python XGBoost package not found. Run: pip install xgboost');
+    end
+
+    % Load model and predict
+    try
+        % Convert MATLAB array to Python numpy array
+        pyFeatures = py.numpy.array(features);
+        
+        % Load the XGBoost model
+        xgb_model = py.xgboost.XGBClassifier();
+        xgb_model.load_model(modelPath);
+        
+        % Make predictions
+        pyPredictions = xgb_model.predict(pyFeatures);
+        
+        % Method 1: Convert using numpy tolist() first
+        predictions_list = pyPredictions.tolist();
+        classRDP = double(predictions_list) + 1;
+        
+    catch ME
+        error('Failed to predict with Python XGBoost: %s', ME.message);
+    end
+end
+
 
 function [adjacencyDataTrain,adjacencyDataValidation,adjacencyDataTest,...
     ATrain,AValidation,ATest,labelsTrain,labelsValidation,labelsTest,...
@@ -1925,22 +2042,11 @@ function Aso3=predictAso(X,nbatches)
             adjacency(nodesForElement,node) = 1;
         end
     end
-    paramGAT=load("GAT_As_Section_ColsRec3DSym_10000.mat");
-    numHeadsGAT = load("nHeads_GAT_As_ColsRec3DSym_10000.mat");
-
-    muX=[398174.858344065,...
-         37.3404979943995,...
-         21.7634148187391,...
-         -939316.655471884,...
-         195.558162415803,...
-         183194887.291399];
-
-    sigsqX=[124419852783.543,...
-            31.1810413625376,...
-            126.217545956510,...
-            422580168039.955,...
-            12745.5277796246,...
-            3.25975037480910e+16];
+    paramGAT=load("GAT_As_3DSym_10000.mat");
+    numHeadsGAT = load("nHeads_GAT_As_3DSym_10000.mat");
+    
+    muX=[437637.322195570,34.6088053841840,27.7481772293887,-1047330.24134184,189.972658440830,196004171.603337];
+    sigsqX=[140226513699.639,50.1974995824277,156.279546593377,540310095268.559,12715.7603760135,3.78150006874634e+16];
 
     [ATest,XTest]=dataPlainGNN(features1,features2,features3,adjacency,...
                                 numNodesGNN,muX,sigsqX);
@@ -1977,13 +2083,13 @@ function Aso3=predictAso(X,nbatches)
         Aso3 = cat(1, Aso3, Aso3Batch); 
     end
 
-    muY1 = 1.438537056819454e+03;
-    muY2 = 8.187367905704685e+02;
-    muY3 = 5.279725464798103e+02;
+    muY1 = 1.369665022311432e+03;
+    muY2 = 9.576756243909874e+02;
+    muY3 = 6.411733457260251e+02;
 
-    sigsqY1 = 2.250977331459643e+06;
-    sigsqY2 = 1.307924239440582e+06;
-    sigsqY3 = 4.835878972135258e+05;
+    sigsqY1 = 2.338328242761995e+06;
+    sigsqY2 = 1.600127098767903e+06;
+    sigsqY3 = 4.508495510186610e+05;
     for i=1:n
         i1=(i-1)*3+1;
         i2=(i)*3;
@@ -2029,12 +2135,11 @@ XTest = (XTest - muX)./sqrt(sigsqX);
 XTest = dlarray(XTest);
 end
 
-
 %% Function appendix
 function [dsTrain,muY,sigsqY,XTestPIGNN,TValidation,XValidationPIGNN,...
     labelsTest,AValidation,ATest,dataAsTest,AsLabelTest,adjacencyDataTrain,...
-    meanXNL,sigsqXNL]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,...
-    classRDP,nbatches,classRebarTrain)
+    meanXNL,sigsqXNL]=preprocessClassData(DR,AsoPlainGNN,realCaseRDP,classRDP,...
+    nbatches,classRebarTrain)
     
     %% Preprocess data 
     
@@ -2067,8 +2172,8 @@ function [dsTrain,muY,sigsqY,XTestPIGNN,TValidation,XValidationPIGNN,...
         j2 = j*3;
         if all([sum(As3(j,:))>0,realCaseRDP(j)==classRebarTrain]) 
             i = i + 1 ;
-            AsGNN(1,i)=sum(AsoPlainGNN(j1:j2,1));
-            AsData(i,1)=sum(YAs3(j,:));
+            AsGNN(1,i)=([sum(AsoPlainGNN(j1:j2,1))]);
+            AsData(i,1)=([sum(YAs3(j,:))]);
     
             Xe(i,:) = X(j,:);
             fcu(1,i) = DR(j,3);

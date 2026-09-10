@@ -11,9 +11,9 @@ dt=0.5;
 inertiaWeight=1.3;
 betaPSO=0.99;
 
-numberOfParticles=50;
+numberOfParticles=80;
 numberOfDimensionSpace=5;
-niter=40;
+niter=60;
 
 %% Optimization variables 
 ndiam=size(rebarAvailable,1);
@@ -72,8 +72,8 @@ for iter=1:niter
         [sepMin,sepMax]=sepMinMaxColsHK13(max(dbc(i,:)),20);
         
         %% Objective function
-        [EffCols(i,:),MrCols(i,:),CSMultiCol(i,:),AsCol(i,:),distRebarCols(i,:),...
-        ListDiamCols(i,:),RebarLowCol2Cut(i,:),WsCols(i,:),CostRebarCols(i,:),...
+        [EffCols(i,:),MrCols(i,:),CSMultiCol(i,1),AsCol(i,:),distRebarCols(i,:),...
+        ListDiamCols(i,:),RebarLowCol2Cut(i,:),WsCols(i,:),CostRebarCols(i,1),...
         DiagramCols(i,:),NeutrAxCols(i,:),nbCols(:,:,i),cutHistCols(i,:),...
         constr(i)]=MSColPRCRecSym3Diam(b,h,Cc,nbc,dbc(i,:),HCols,ws,fy,fcu,...
         loadConditions,ucfactors,rebarAvailable,sepMin,sepMax,pmin,pmax,WfaConstr);
@@ -95,18 +95,18 @@ for iter=1:niter
             bestcxy=NeutrAxCols(i,:);
             bestEff=EffCols(i,:);
             bestMr=MrCols(i,:);
-            bestCS=CSMultiCol(i,:);
+            bestCS=CSMultiCol(i,1);
             bestAs=AsCol(i,:);
             bestRebarLowCol2Cut=RebarLowCol2Cut(i,:);
             bestlistDiamRebar=ListDiamCols(i,:);
             bestDistrRebar=distRebarCols(i,:);
-            bestCostRebar=CostRebarCols(i,:);
+            bestCostRebar=CostRebarCols(i,1);
             bestCutHist=cutHistCols(i,:);
             feasibleSolution=true;
         end
         
         if all([performance(i)<bestPerformanceSwarm(i),...
-                constr==0])
+                constr(i)==0])
             
             bestPerformanceSwarm(i)=performance(i);
             bestPositionSwarmMatrix(i,:)=PositionMatrix(i,:);
@@ -185,12 +185,12 @@ if feasibleSolution==0
     bestcxy=zeros(1,ncols+1);
     bestEff=zeros(1,ncols+1);
     bestMr=zeros(1,ncols+1);
-    bestCS=zeros(1,ncols+1);
+    bestCS=zeros(1,1);
     bestAs=zeros(1,ncols+1);
     bestRebarLowCol2Cut=cell(1,ncols+1);
     bestlistDiamRebar=cell(1,ncols+1);
     bestDistrRebar=cell(1,ncols+1);
-    bestCostRebar=zeros(1,ncols+1);
+    bestCostRebar=zeros(1,1);
             
 end
 

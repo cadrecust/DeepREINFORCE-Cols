@@ -30,7 +30,8 @@ dbmin=rebarAvailable(1,2);
 sepMinDbmin=sepMinMaxHK13(dbmin,20,0);
 dvs=10;
 bpxy=max(b)-2*Ccx-2*dvs-2*sepMinDbmin-2*dbmin;
-nbmaxY=(bpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
+hpxy=max(h)-2*Ccx-2*dvs-2*sepMinDbmin-2*dbmin;
+nbmaxY=(hpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
 nbmaxX=(bpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
 
 %% Optimization process
@@ -43,82 +44,102 @@ nCombos=ndiam^2;
 distRebarCols=cell(nCombos,1);
 ListDiamCols=cell(nCombos,1);
 DiagramCols=cell(nCombos,1);
-ComboMatrix=zeros(nCombos,2);
+ComboMatrix=zeros(nCombos,3);
 performance=zeros(nCombos,1);
 % Double loop for linear search of optimum design
+k=0;
 for i=1:ndiam
     for j=1:ndiam
-        k=(i-1)*ndiam+j;
-        ComboMatrix(k,:)=[i,j];
-        position=ComboMatrix(k,:);
-        
-        nb1=4;
-        db0=sqrt(Ao3Cols(1,1)/pi);
-        db1=assignDbAvailable(rebarAvailable,db0);
-        db2=rebarAvailable(position(1),2);
-        db3=rebarAvailable(position(2),2);
-        
-        ab1=db1^2*pi/4;
-        ab2=db2^2*pi/4;
-        ab3=db3^2*pi/4;
-        nb2=max([ceil((Ao3Cols(1,2)/2)/ab2),0]);
-        nb3=max([ceil((Ao3Cols(1,3)/2)/ab3),0]);
-
-        nb=nb1+2*nb2+2*nb3;
-        dbc(k,:)=[db1,db2,db3];
-        nbc(k,:)=[nb1,nb2,nb3];
-        [sepMin(k,1),sepMax(k,1)]=sepMinMaxColsHK13(max(dbc(k,:)),20);
-        
-        %% Objective function
-        As(k,1)=4*ab1+2*nb2*ab2+2*nb3*ab3;
-        Ws(k,1)=WeightRebarMFColsRecElm(nbc(k,:),dbc(k,:),ws,Hc,fcu,ncols,colNo);
-        performance(k,1)=As(k,1);
-        
-        [distRebarCols{k},ListDiamCols{k},sephor1(k,1),sepver1(k,1)]=...
-            distrRebarSym3Cols(b,h,[Ccx,Ccy],nb,nb2,nb3,db1,db2,db3,dvs);
-        
-        [tabEff,iloadmax,maxLoadCondition,maxgamma,DiagramCols{k},...
-        rotdispositionRebar,rotSection,NeutrAx(k,1)]=multiDiagAxisColRecSym3Diam...
-        (b,h,loadConditions,dbc(k,:),80,fy,fcu,Es,4,nb2,nb3,distRebarCols{k});
-
-        Eff(k,1)=tabEff(iloadmax,5);
-        Pr(k,1)=tabEff(iloadmax,3);
-        Mr(k,1)=tabEff(iloadmax,4);
-        
-        %% Constructability metric
-        [CS(k,1),CS1,CS2]=CSRebarSingleColsRec3DSym(dbc(k,:),max(rebarAvailable(:,2)),nb2,nb3,...
-            nbmaxX,nbmaxY,WND,WNB,WDS,WNC);
-                        
-        UCost=UCostRebarPrefab1(ucwire,uclinks,ucrebar,quantwire,quantlinks,...
-                              ucManCutBend,ucLorry,quantLorry,perfManCutBend*CS1,...
-                              ucManTyeAssem,perfManTyeAssem*CS2);
-        CostRebar(k,1)=UCost*Ws(k,1); 
+        for q=1:ndiam
+            k=k+1;
+            ComboMatrix(k,:)=[i,j,q];
+            position=ComboMatrix(k,:);
+            
+            nb1=4;
+            %db0=sqrt(Ao3Cols(1,1)/pi);
+            %db1=assignDbAvailable(rebarAvailable,db0);
+            db1=rebarAvailable(position(1),2);
+            db2=rebarAvailable(position(2),2);
+            db3=rebarAvailable(position(3),2);
+            
+            ab1=db1^2*pi/4;
+            ab2=db2^2*pi/4;
+            ab3=db3^2*pi/4;
     
-        if all([performance(k)<bestPerformance, ...
-                b*h*pmin<=As(k,1), ...
-                As(k,1)<=b*h*pmax,...
-                Eff(k,1)<1, ... 
-                sephor1(k,1)>=sepMin(k,1), ...
-                sepver1(k,1)>=sepMin(k,1), ... 
-                sephor1(k,1)<=sepMax(k,1), ...
-                sepver1(k,1)<=sepMax(k,1)])
-
-            bestPerformance=performance(k);
-            bestPosition=ComboMatrix(k,:);
-            bestWeight=Ws(k,1);
-            bestdbc=dbc(k,:);
-            bestnb3=nbc(k,:);
-            bestDiagram=DiagramCols{k};
-            bestcxy=NeutrAx(k,1);
-            bestEff=Eff(k,1);
-            bestMr=Mr(k,1);
-            bestCS=CS(k,1);
-            bestlistDiamRebar=ListDiamCols{k};
-            bestDistrRebar=distRebarCols{k};
-            sepRebarXY=[sephor1(k,1),sepver1(k,1)];
-            bestCostRebar=CostRebar(k,1);
-
-            isfeasible=true;
+            dbc(k,:)=[db1,db2,db3];
+            [sepMin(k,1),sepMax(k,1)]=sepMinMaxColsHK13(max(dbc(k,:)),20);
+    
+            nbminYCol=max([fix((hpxy+sepMax(k,1))/(sepMax(k,1)+db3)),0]);
+            nbminXCol=max([fix((bpxy+sepMax(k,1))/(sepMax(k,1)+db2)),0]);
+    
+            nb2=max([min([fix(((Ao3Cols(1,2))/2)/ab2)]),nbminXCol]);
+            nb3=max([min([fix(((Ao3Cols(1,3))/2)/ab3)]),nbminYCol]);
+    
+            nb=nb1+2*nb2+2*nb3;
+            nbc(k,:)=[nb1,nb2,nb3];
+            
+            %% Objective function
+            As(k,1)=4*ab1+2*nb2*ab2+2*nb3*ab3;
+            Ws(k,1)=WeightRebarMFColsRecElm(nbc(k,:),dbc(k,:),ws,Hc,fcu,ncols,colNo);
+            performance(k,1)=As(k,1);
+            
+            [distRebarCols{k},ListDiamCols{k},sephor1(k,1),sepver1(k,1)]=...
+                distrRebarSym3Cols(b,h,[Ccx,Ccy],nb,nb2,nb3,db1,db2,db3,dvs);
+            
+            [tabEff,iloadmax,maxLoadCondition,maxgamma,DiagramCols{k},...
+            rotdispositionRebar,rotSection,NeutrAx(k,1)]=multiDiagAxisColRecSym3Diam...
+            (b,h,loadConditions,dbc(k,:),80,fy,fcu,Es,4,nb2,nb3,distRebarCols{k});
+    
+            Eff(k,1)=tabEff(iloadmax,5);
+            Pr(k,1)=tabEff(iloadmax,3);
+            Mr(k,1)=tabEff(iloadmax,4);
+            
+            %% Constructability metric
+            [CS(k,1),CS1,CS2]=CSRebarSingleColsRec3DSym(dbc(k,:),max(rebarAvailable(:,2)),nb2,nb3,...
+                nbmaxX,nbmaxY,WND,WNB,WDS,WNC);
+                            
+            UCost=UCostRebarPrefab1(ucwire,uclinks,ucrebar,quantwire,quantlinks,...
+                                  ucManCutBend,ucLorry,quantLorry,perfManCutBend*CS1,...
+                                  ucManTyeAssem,perfManTyeAssem*CS2);
+            CostRebar(k,1)=UCost*Ws(k,1); 
+            
+            constrViolationCount = 0;
+            if any([As(k,1)<b*h*pmin])
+                constrViolationCount = constrViolationCount + 1;
+            end
+            if any([As(k,1)>b*h*pmax])
+                constrViolationCount = constrViolationCount + 1;
+            end
+            if Eff(k,1)>1
+                constrViolationCount = constrViolationCount + 1;
+            end
+            if any([sephor1(k,1)<sepMin(k,1),sepver1(k,1)<sepMin(k,1)])
+                constrViolationCount = constrViolationCount + 1;
+            end
+            if any([sephor1(k,1)>sepMax(k,1),sepver1(k,1)>sepMax(k,1)])
+                constrViolationCount = constrViolationCount + 1;
+            end
+    
+            if all([performance(k)<bestPerformance, ...
+                    constrViolationCount==0])
+    
+                bestPerformance=performance(k);
+                bestPosition=ComboMatrix(k,:);
+                bestWeight=Ws(k,1);
+                bestdbc=dbc(k,:);
+                bestnb3=nbc(k,:);
+                bestDiagram=DiagramCols{k};
+                bestcxy=NeutrAx(k,1);
+                bestEff=Eff(k,1);
+                bestMr=Mr(k,1);
+                bestCS=CS(k,1);
+                bestlistDiamRebar=ListDiamCols{k};
+                bestDistrRebar=distRebarCols{k};
+                sepRebarXY=[sephor1(k,1),sepver1(k,1)];
+                bestCostRebar=CostRebar(k,1);
+                
+                isfeasible=true;
+            end
         end
     end
 end

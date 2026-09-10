@@ -2,14 +2,12 @@
 clear all
 clc
 %% PIGNN for optimization design of rebar in Rectangular Concrete columns
-
-% Top-Bottom rebar 
-% Note: Training this network is a computationally intensive task. To make 
-% the example run quicker, this example skips the training step and loads 
-% a pretrained network. To instead train the network, set the doTraining variable to true.
-
 %% Load data
-A=importdata('Enhanced_Data_HK_Nb_3Db_20000.xlsx');
+A=importdata('Enhanced_Data_HK_Nb_3Db_10000.xlsx');
+nameClassMdl = 'XGBoost_ClassRebar_ColsRec3DSym_3Class_10000.json';
+
+paramPIHANCols=load("HANet_Cols_10000.mat");
+nHeadsParamPIHANCols = load("nHeads_HANet_Cols_10000.mat");
 
 DR1=A.data;
 
@@ -26,25 +24,42 @@ n=length(DR(:,1));
 X = DR(:,1:9);
 
 %% Node signals from Constructability-awareness
-muX_CAGNN=[504.843089921545,...
-           505.846409173205,...
-           21.8255884127942,...
-       	   -944403.468240797,...
-           196.493663246832,...
-           196.661134580567];
-
-sigqX_CAGNN=[16420.4189519491,...
-             16307.4761081081,...
-             128.856424291668,...
-             419737593429.017,...
-             15474.1570207991,...
-             15564.4253029977];
-
-[nodesValuesGraphX,classRDP]=NodeSignals_CA_ML_ColsRec3DSym(X,muX_CAGNN,...
-                                                            sigqX_CAGNN);
 
 %% Optimum total rebar area
 AsoPlainGNN = extractdata(predictAso(X,10));
+
+%% Input features for XGBoost Class Constructability-awareness
+
+muX_CAXG=[488.8304586,...
+        489.1319591,...
+        189.9929884,...
+        191.01809,...
+        3000.902301,...
+        1.106860493,...
+        0.135363846,...
+        0.135265244,...
+        0.125941313,...
+        0.049890163,...
+        0.050449045,...
+        0.4180172,...
+        0.42301213];
+
+sigqX_CAXG=[141.1970013,...
+            141.0478877,...
+            123.3755473,...
+            123.5042091,...
+            1934.225961,...
+            0.51476088,...
+            0.045632442,...
+            0.045624957,...
+            0.056390146,...
+            0.040440429,...
+            0.041303313,...
+            0.304730409,...
+            0.309842762].^2;
+
+[nodesValuesGraphX,classRDP]=RebarClass_CA_ColsRec3DSym(X,AsoPlainGNN,...
+    muX_CAXG,sigqX_CAXG,nameClassMdl);
 
 %% Process data for training, validation and testing
 
@@ -54,10 +69,6 @@ nSubBatches=4;
 YAs3]=preprocessClassData(DR,AsoPlainGNN,classRDP,nSubBatches);
 
 %% Testing
-
-nHeadsParamHANCols=load(strcat("nHeads_CPyRO_HANet_Cols_Kxy_10000",".mat"));
-paramHANCols=load(strcat("CPyRO_HANet_Cols_Kxy_10000",".mat"));
-
 nGraphsTest=size(labelsTest0,1)/3;
 
 % Denormalize targets and outputs
@@ -65,8 +76,8 @@ for i=1:nGraphsTest
     i1=(i-1)*3+1;
     i2=(i)*3;
     
-    YTestHAN(i1:i2,1) = model1FC1GAT1FC(paramHANCols.pignn,XTestPIGNN(i1:i2,:),...
-        ATest(i1:i2,i1:i2),nHeadsParamHANCols.numHeads,false,classRDP(i,1));
+    YTestHAN(i1:i2,1) = model1FC1GAT1FC(paramPIHANCols.parameters,XTestPIGNN(i1:i2,:),...
+        ATest(i1:i2,i1:i2),nHeadsParamPIHANCols.numHeads,false,classRDP(i,1));
 
     YTestHAN(i1:i2,1) = YTestHAN(i1:i2,1).*dataAsTest(1,i);
     
@@ -153,7 +164,7 @@ for i=n1:n2
     
     %% Optimization design
     Ao3Cols=extractdata(YTestHAN([i1:i2],1)');
-
+    %{
     t11=datetime;
     [bestAs1,WeightCol1,Diam31,Nb3Cols1,bestCS1,bestCostRebar1,sepRebarXY1,bestcxy1,...
     bestMr1,bestEff1,bestDiagram1,bestDistrRebar1,bestlistDiamRebar1,isfeasible1]=...
@@ -163,18 +174,18 @@ for i=n1:n2
     t12=datetime;
 
     tv1(i)=seconds(t12-t11);
-    
+    %}
     t21=datetime;
 
     [bestAs2,WeightCol2,Diam32,Nb3Cols2,bestCS2,bestCostRebar2,...
     sepRebarXY2,bestcxy2,bestMr2,bestEff2,bestDiagram2,bestDistrRebar2,bestlistDiamRebar2,...
     isfeasible2]=OptimDesignRCColSym3DiamPSO(b,h,HCols,fcu,Ccx,Ccy,fy,rebarAvailable([4:10]',:),...
     loadConditions,pmin,pmax,ws,ucfactors,WfaConstr,Ao3Cols,1);
-
+    
     t22=datetime;
     
     tv2(i)=seconds(t22-t21);
-    
+    %{
     t31=datetime;
     [bestAs3,WeightCol3,Diam33,Nb3Cols3,bestCS3,bestCostRebar3,...
     sepRebarXY3,bestcxy3,bestMr3,bestEff3,bestDiagram3,bestDistrRebar3,bestlistDiamRebar3,...
@@ -184,10 +195,11 @@ for i=n1:n2
     t32=datetime;
     
     tv3(i)=seconds(t32-t31);
+    %}
 end
-meanTime1=mean(tv1)
+%meanTime1=mean(tv1)
 meanTime2=mean(tv2)
-meanTime3=mean(tv3)
+%meanTime3=mean(tv3)
 
 
 %% Function appendix
@@ -329,7 +341,7 @@ function Y = model1FC1GAT1FC(parameters,X,A,numHeads,training,classRDP)
 
         Z1 = X * parameters.Embedding1.Weights + parameters.Embedding1.b;
         Z1 = elu(Z1);
-        Z1 = dropout(Z1,0.1,training);
+        Z1 = SelectiveDropout(Z1,0.5,true,nodesignal);
 
         weights1 = parameters.attn1.Weights;
         numHeadsAttention1 = numHeads.attn1;
@@ -343,7 +355,7 @@ function Y = model1FC1GAT1FC(parameters,X,A,numHeads,training,classRDP)
         nodesignal=[1,0,1];
         Z1 = X * parameters.Embedding2.Weights + parameters.Embedding2.b;
         Z1 = elu(Z1);
-        Z1 = dropout(Z1,0.1,training);
+        Z1 = SelectiveDropout(Z1,0.5,true,nodesignal);
         
         weights2 = parameters.attn2.Weights;
         numHeadsAttention2 = numHeads.attn2;
@@ -357,7 +369,7 @@ function Y = model1FC1GAT1FC(parameters,X,A,numHeads,training,classRDP)
         nodesignal=[1,1,1];
         Z1 = X * parameters.Embedding3.Weights + parameters.Embedding3.b;
         Z1 = elu(Z1);
-        Z1 = dropout(Z1,0.1,training);
+        Z1 = SelectiveDropout(Z1,0.5,true,nodesignal);
 
         weights3 = parameters.attn3.Weights;
         numHeadsAttention3 = numHeads.attn3;
@@ -373,16 +385,18 @@ function Y = model1FC1GAT1FC(parameters,X,A,numHeads,training,classRDP)
     % Learn to weight the three GAT outputs
     [Z2, semantic_weights] = semanticAttentionHAN([Z21, Z22, Z23], ...
         parameters.SemanticAttention, training);
+    Z2 = elu(Z2);
+    Z2 = SelectiveDropout(Z2,0.5,true,nodesignal);
     
     % Decoder layer 1
     Z3 = Z2 * parameters.Decoder1.Weights + parameters.Decoder1.b;
     Z4 = elu(Z3);
-    Z4 = dropout(Z4,0.1,training);
+    Z4 = SelectiveDropout(Z4,0.5,true,nodesignal);
 
     % Decoder layer 2
     Z5 = Z4 * parameters.Decoder2.Weights + parameters.Decoder2.b;
-    Z5 = SelectiveDropout(Z5, 0.4, true, nodesignal);
     Z5 = elu(Z5);
+    Z5 = SelectiveDropout(Z5, 0.5, true, nodesignal);
 
     Y = decompSoftmax(Z5) ;
 end
@@ -455,16 +469,16 @@ end
 function Y = GNNAsModel2FC1GAT2FC(parameters,X,A,numHeads)
     
     Z1= X * parameters.Embedding1.Weights + parameters.Embedding1.b;
-    Z1 = relu(Z1) ;
+    Z1 = elu(Z1) ;
     
     Z2= Z1 * parameters.Embedding2.Weights + parameters.Embedding2.b;
-    Z2 = relu(Z2) ;
+    Z2 = elu(Z2) ;
 
     weights1 = parameters.attn1.Weights;
     numHeadsAttention1 = numHeads.attn1;
     
     [Z3,~] = graphAttention(Z2,A,weights1,numHeadsAttention1,"cat");
-    Z3  = elu(Z3) ;
+    Z3  = relu(Z3) ;
     
     Z4= Z3 * parameters.Decoder1.Weights + parameters.Decoder1.b;
     Z4 = relu(Z4) ;
@@ -511,55 +525,100 @@ end
 end
 
 
-function [nodeSignals,classRDP]=NodeSignals_CA_ML_ColsRec3DSym(X,muX,sigsqX)
+function [nodeSignals, classRDP] = RebarClass_CA_ColsRec3DSym(X, AsGNN, ...
+    muX, sigsqX,modelPath)
     
     %% Features
-    b=X(:,1);
-    h=X(:,2);
-    
-    features = [b,h, X(:,4:7)]; 
-    
-    numObservations=size(features,1);
+    numObservations = size(X,1);
 
-    % Normalizing data for CA-ML
-    %muX = mean(features);
-    %sigsqX = var(features,1);
-
-    features = (features - muX)./sqrt(sigsqX);
-
-    %% Load and predict
-    
-    loadedData = load('AdaBoost_ClassRebar_ColsRec3DSym_3Class_20000.mat');
-    % Inspect what variables are inside the .mat file (run once)
-    disp(fieldnames(loadedData));
-    
-    modelName = 'AdaBoost_ClassRebar_ColsRec3DSym_3Class';   
-    if isfield(loadedData, modelName)
-        AdaBoostModel = loadedData.(modelName);
-    else
-        % Fallback: take the first (and usually only) variable
-        fn = fieldnames(loadedData);
-        AdaBoostModel = loadedData.(fn{1});
-        warning('Using variable "%s" from the .mat file', fn{1});
+    b = X(:,1);
+    h = X(:,2);
+    fcu1 = X(:,3);
+    pu1 = X(:,5);
+    ex1 = X(:,6);
+    ey1 = X(:,7);
+    mux1 = X(:,8);
+    muy1 = X(:,9);
+    bhratio = b./h;
+    b60 = 60./b;
+    h60 = 60./h;
+    punorm = pu1 ./ (b .* h .* fcu1);
+    mux_norm = mux1 ./ (b.* h.^2 .* fcu1) ;
+    muy_norm = muy1 ./ (h.* b.^2 .* fcu1) ;
+    ex1_h = ex1./h;
+    ey1_b = ey1./b;
+    As = zeros(numObservations,1);
+    for i=1:numObservations
+        idx=(i-1)*3+1:i*3;
+        As(i,1)=sum(AsGNN(idx,1));
     end
     
-    % Call model
-    [classRDP, ~] = predict(AdaBoostModel, features);
-    classRDP = str2double(string(classRDP));
-
-    %% Call model
+    % Note: Adjust based on your actual feature columns
+    % Your model expects: b, h, ex1, ey1, As, b_h_ratio, b60_ratio, h60_ratio, 
+    % Pu1_normalized, Mux1_normalized, Muy1_normalized, ex1_h_ratio, ey1_b_ratio
+    % But you're currently using X(:,4:7) which may not match
+    features = [b, h, ex1, ey1, As, bhratio, b60,...
+                h60, punorm, mux_norm, muy_norm, ex1_h, ey1_b]; 
     
-    nodeSignals = zeros(numObservations,3);
-    for i=1:numObservations
-        if classRDP(i,1) ==1
-            nodeSignals(i,:)=[1,1,0];
-        elseif classRDP(i,1) ==2
-            nodeSignals(i,:)=[1,0,1];
-        elseif classRDP(i,1) ==3
-            nodeSignals(i,:)=[1,1,1];
+    % Normalizing data for CA-ML
+    features = (features - muX) ./ sqrt(sigsqX);
+
+    %% Load and predict using XGBoost JSON model
+    
+    % Check if the model file exists
+    if ~exist(modelPath, 'file')
+        error('Model file %s not found. Please check the path.', modelPath);
+    end
+    % mdlXGBoostClass = importModelFromXGBoost(modelPath);
+
+    % Make predictions
+    classRDP = predict_xgboost_python(modelPath, features)';
+
+    % classRDP = predict(mdlXGBoostClass, features);
+
+    %% Call model for node signals
+    nodeSignals = zeros(numObservations, 3);
+    for i = 1:numObservations
+        if classRDP(i) == 1
+            nodeSignals(i,:) = [1, 1, 0];
+        elseif classRDP(i) == 2
+            nodeSignals(i,:) = [1, 0, 1];
+        elseif classRDP(i) == 3
+            nodeSignals(i,:) = [1, 1, 1];
+        else
+            error('Invalid class prediction: %d', classRDP(i));
         end
     end
     nodeSignals = dlarray(nodeSignals);
+end
+
+function classRDP = predict_xgboost_python(modelPath, features)
+    % Verify XGBoost is available in Python
+    try
+        py.importlib.import_module('xgboost');
+    catch
+        error('Python XGBoost package not found. Run: pip install xgboost');
+    end
+
+    % Load model and predict
+    try
+        % Convert MATLAB array to Python numpy array
+        pyFeatures = py.numpy.array(features);
+        
+        % Load the XGBoost model
+        xgb_model = py.xgboost.XGBClassifier();
+        xgb_model.load_model(modelPath);
+        
+        % Make predictions
+        pyPredictions = xgb_model.predict(pyFeatures);
+        
+        % Method 1: Convert using numpy tolist() first
+        predictions_list = pyPredictions.tolist();
+        classRDP = double(predictions_list) + 1;
+        
+    catch ME
+        error('Failed to predict with Python XGBoost: %s', ME.message);
+    end
 end
 
 function [adjacencyDataTest,ATest,labelsTest,XTest]=dataTrainPIGNN(X,idxTest,...
@@ -612,14 +671,15 @@ AsDataTest = nodesAb1to3(idxTest,:);
 [ATest,XTest,labelsTest] = preprocessData(adjacencyDataTest,DataXTest,AsDataTest);
 
 %% Normalizing data based on training data
-muXClass1=[4.1194e5,22.0752,-9.2748e5,200.3617,1.8694e8];
-sigsqXClass1=[1.3186e11,124.4036,4.1714e11,1.2905e4,3.5346e16];
+muXClass1=[351987.574596313,26.9546332046332,-642511.552847490,184.237451737452,116805061.987210];
+sigsqXClass1=[1.079768979586552e+11,1.586070152129493e+02,1.731484559315879e+11,1.200578917651795e+04,1.236268117019534e+16];
 
-muXClass2=[4.3928e5,22.8225,-9.5841e5,200.6485,1.98e8];
-sigsqXClass2=[1.3977e11,129.3883,4.2881e11,1.275e4,3.5971e16];
+muXClass2=[3.795668977561563e+05,27.587601078167115,-6.595213948787062e+05,1.859770889487871e+02,1.223969240650270e+08];
+sigsqXClass2=[1.249937207015655e+11,1.430347788812927e+02,1.819709022992710e+11,1.291129821722205e+04,1.491122408752047e+16];
 
-muXClass3=[3.5471e5,20.5688,-9.2386e5,187.7978,1.6596e8];
-sigsqXClass3=[1.0279e11,124.0231,4.0693e11,1.2949e4,2.5969e16];
+muXClass3=[4.713679328362710e+05,28.546609377918923,-1.196321700448347e+06,1.917513543807211e+02,2.247503834006632e+08];
+sigsqXClass3=[1.517796375676241e+11,1.632995742499994e+02,6.053485769147437e+11,1.251603886655726e+04,4.415240490250827e+16];
+
 for i=1:numObservations
     i1=(i-1)*3+1;
     i2=i*3;
@@ -696,22 +756,11 @@ function Aso3=predictAso(X,nbatches)
             adjacency(nodesForElement,node) = 1;
         end
     end
-    paramGAT=load("GAT_As_Section_ColsRec3DSym_10000.mat");
-    numHeadsGAT = load("nHeads_GAT_As_ColsRec3DSym_10000.mat");
+    paramGAT=load("GAT_As_3DSym_10000.mat");
+    numHeadsGAT = load("nHeads_GAT_As_3DSym_10000.mat");
     
-    muX=[398174.858344065,...
-         37.3404979943995,...
-         21.7634148187391,...
-         -939316.655471884,...
-         195.558162415803,...
-         183194887.291399];
-
-    sigsqX=[124419852783.543,...
-            31.1810413625376,...
-            126.217545956510,...
-            422580168039.955,...
-            12745.5277796246,...
-            3.25975037480910e+16];
+    muX=[437637.322195570,34.6088053841840,27.7481772293887,-1047330.24134184,189.972658440830,196004171.603337];
+    sigsqX=[140226513699.639,50.1974995824277,156.279546593377,540310095268.559,12715.7603760135,3.78150006874634e+16];
 
     [ATest,XTest]=dataPlainGNN(features1,features2,features3,adjacency,...
                                 numNodesGNN,muX,sigsqX);
@@ -748,13 +797,13 @@ function Aso3=predictAso(X,nbatches)
         Aso3 = cat(1, Aso3, Aso3Batch); 
     end
 
-    muY1 = 1.438537056819454e+03;
-    muY2 = 8.187367905704685e+02;
-    muY3 = 5.279725464798103e+02;
+    muY1 = 1.369665022311432e+03;
+    muY2 = 9.576756243909874e+02;
+    muY3 = 6.411733457260251e+02;
 
-    sigsqY1 = 2.250977331459643e+06;
-    sigsqY2 = 1.307924239440582e+06;
-    sigsqY3 = 4.835878972135258e+05;
+    sigsqY1 = 2.338328242761995e+06;
+    sigsqY2 = 1.600127098767903e+06;
+    sigsqY3 = 4.508495510186610e+05;
     for i=1:n
         i1=(i-1)*3+1;
         i2=(i)*3;
