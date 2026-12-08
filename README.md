@@ -1,5 +1,5 @@
-# CPyRO-HANet-Cols MATLAB
-Constructabilty-aware Physics-Informed Heterogeneous Graph Attention Network for Rebar Optimization Design in Concrete Columns 
+# DeepREINFORCE-Cols MATLAB
+Constructabilty-aware Deep Learning for Rebar Optimization Design in Concrete Columns 
 
 # INSTALLATION INSTRUCTIONS
 1.- Click in "download as zip"
