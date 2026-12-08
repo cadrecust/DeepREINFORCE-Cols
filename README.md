@@ -1,4 +1,4 @@
-# DeepREINFORCE-Cols MATLAB
+# DeepREINFORCE-Cols
 Constructabilty-aware Deep Learning for Rebar Optimization Design in Concrete Columns 
 
 # INSTALLATION INSTRUCTIONS
