@@ -1,13 +1,9 @@
 function [bestPerformance,bestWeight,bestdbc,bestnb3,bestCS,bestCostRebar,...
 sepRebarXY,bestcxy,bestMr,bestEff,bestDiagram,bestDistrRebar,bestlistDiamRebar,...
 isfeasible]=OptimDesignRCColSym3DiamPSO(b,h,Hc,fcu,Ccx,Ccy,fy,rebarAvailable,...
-loadConditions,pmin,pmax,ws,ucfactors,WfaConstr,Convplt,colNo)
+loadConditions,pmin,pmax,ws,ucfactors,ConvpltPSO,colNo)
             
 ncols=length(Hc);
-WND=WfaConstr(1);
-WNB=WfaConstr(2);
-WDS=WfaConstr(3);
-WNC=WfaConstr(4);
 
 Es=fy/0.00217;
 
@@ -19,8 +15,8 @@ dt=0.5;
 inertiaWeight=1.3;
 betaPSO=0.99;
 
-numberOfParticles=100;
-niter=60;
+numberOfParticles=80;
+niter=100;
 
 %% Construction performance
 ucwire=ucfactors(1);
@@ -41,11 +37,16 @@ dbmin=rebarAvailable(1,2);
 sepMinDbmin=sepMinMaxHK13(dbmin,20,0);
 dvs=10;
 bpxy=b-2*Ccx-2*dvs-2*sepMinDbmin-2*dbmin;
-nbmaxY=(bpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
+hpxy=h-2*Ccx-2*dvs-2*sepMinDbmin-2*dbmin;
+nbmaxY=(hpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
 nbmaxX=(bpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
 
 xmax=[ndiam,ndiam,ndiam,nbmaxX,nbmaxY];
 xmin=[1,1,1,0,0];
+%{
+xmax=[ndiam,ndiam,nbmaxX,nbmaxY];
+xmin=[1,1,0,0];
+%}
 %{
 xmax=[ndiam,nbmaxX,nbmaxY];
 xmin=[1,0,0];
@@ -92,7 +93,7 @@ for iter=1:niter
         nb1=4;
         nb2=position(4);
         nb3=position(5);
-        
+
         ab1=db1.^2*pi/4;
         ab2=db2.^2*pi/4;
         ab3=db3.^2*pi/4;
@@ -100,6 +101,8 @@ for iter=1:niter
         nb=nb1+2*nb2+2*nb3;
         dbc(i,:)=[db1,db2,db3];
         nbc(i,:)=[nb1,nb2,nb3];
+
+        nDiams(i,1) = difDiamSizesLayers(dbc(i,:));
         [sepMin(i,1),sepMax(i,1)]=sepMinMaxColsHK13(max(dbc(i,:)),20);
         
         %% Objective function
@@ -112,8 +115,8 @@ for iter=1:niter
         
         [tabEff,iloadmax,maxLoadCondition,maxgamma,diagram{i},...
         rotdispositionRebar,rotSection,NeutrAx(i,1)]=multiDiagAxisColRecSym3Diam...
-        (b,h,loadConditions,dbc(i,:),18,fy,fcu,Es,4,nb2,nb3,distrRebar{i});
-
+        (b,h,loadConditions,dbc(i,:),80,fy,fcu,Es,4,nb2,nb3,distrRebar{i});
+		
         Eff(i,1)=tabEff(iloadmax,5);
         Pr(i,1)=tabEff(iloadmax,3);
         Mr(i,1)=tabEff(iloadmax,4);
@@ -124,7 +127,7 @@ for iter=1:niter
         nbmaxX=(bpxy+sepMin(i,1))/(sepMin(i,1)+dbmin);
 
         [CS(i,1),CS1,CS2]=CSRebarSingleColsRec3DSym(dbc(i,:),12,...
-            nb2,nb3,nbmaxX,nbmaxY,WND,WNB,WDS,WNC);
+            nb2,nb3,nbmaxX,nbmaxY);
                         
         UCost=UCostRebarPrefab1(ucwire,uclinks,ucrebar,quantwire,quantlinks,...
                               ucManCutBend,ucLorry,quantLorry,perfManCutBend/CS1,...
@@ -139,8 +142,7 @@ for iter=1:niter
                 Eff(i,1)<1, ... 
                 sephor1(i,1)>=sepMin(i,1), ...
                 sepver1(i,1)>=sepMin(i,1),... 
-                sephor1(i,1)<=sepMax(i,1), ...
-                sepver1(i,1)<=sepMax(i,1)])
+                nDiams(i,1)>0])
             
             bestPerformance=performance(i);
             bestPosition=PositionMatrix(i,:);
@@ -151,6 +153,7 @@ for iter=1:niter
             bestcxy=NeutrAx(i,1);
             bestEff=Eff(i,1);
             bestMr=Mr(i,1);
+			bestPr=Pr(i,1);
             bestCS=CS(i,1);
             bestlistDiamRebar=barDiamList{i};
             bestDistrRebar=distrRebar{i};
@@ -165,8 +168,7 @@ for iter=1:niter
                 Eff(i,1)<1, ... 
                 sephor1(i,1)>=sepMin(i,1), ...
                 sepver1(i,1)>=sepMin(i,1),... 
-                sephor1(i,1)<=sepMax(i,1), ...
-                sepver1(i,1)<=sepMax(i,1)])
+                nDiams(i,1)>0])
             
             bestPerformanceSwarm(i)=performance(i);
             bestPositionSwarmMatrix(i,:)=PositionMatrix(i,:);
@@ -222,9 +224,11 @@ for iter=1:niter
     end
 
 end
-
+bestEff
+            bestMr
+			bestPr
 % Optima Convergence Graph
-if all([Convplt==1,isfeasible])
+if all([ConvpltPSO==1,isfeasible])
     figure(1)
     if colNo==1
         plot(iterHist,...
@@ -257,9 +261,33 @@ if isfeasible==0
     bestCS=0;
     bestlistDiamRebar=[];
     bestDistrRebar=[];
-    sepRebarXY=0;
+    sepRebarXY=zeros(1,2);
     bestCostRebar=0;
     bestRotSec=[];
     bestRotRebar=[];
 end
-        
+end
+
+function nDiams = difDiamSizesLayers(vector)
+    nitemsVec=length(vector);
+    dbsecdif0=[];
+    for ii=1:nitemsVec
+        dbsecdif0=[dbsecdif0,vector(1,ii)];
+    end
+    [dbsort,ind]=sort(dbsecdif0);
+    ndbdif0=length(dbsort);
+    nbj=1; 
+    jj=1;
+    a=[];
+    for ii=1:ndbdif0-1
+        if dbsort(ii)~=dbsort(ii+1)
+            a=[a,nbj]; 
+            nbj=1; 
+            jj=jj+1;
+        else
+            nbj=nbj+1;
+        end
+    end
+    a=[a,nbj];
+    nDiams=length(a);
+end

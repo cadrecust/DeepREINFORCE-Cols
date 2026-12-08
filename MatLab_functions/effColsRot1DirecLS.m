@@ -44,8 +44,8 @@ function [ef,tabEff,c]=effColsRot1DirecLS(diagrama,...
 %
 %------------------------------------------------------------------------
 % LAST MODIFIED: L.F.Veduzco    2023-02-05
-% Copyright (c)  Faculty of Engineering
-%                Autonomous University of Queretaro, Mexico
+% Copyright (c)  School of Engineering
+%                HKUST
 %------------------------------------------------------------------------
 %% RESISTANCE COMPUTATION
 pu=rLoadConditions(1,2);
@@ -99,7 +99,11 @@ tabEff(1,3)=pr;
 tabEff(1,4)=mr;
 
 %% COMPUTATION OF STRUCTURAL EFFICIENCY
-ef=sqrt(pu^2+mu^2)/sqrt(pr^2+mr^2);
+pun=pu/max(abs(diagrama(:,1)));
+mun=mu/max(abs(diagrama(:,2)));
+prn=pr/max(abs(diagrama(:,1)));
+mrn=mr/max(abs(diagrama(:,2)));
+ef=sqrt(pun^2+mun^2)/sqrt(prn^2+mrn^2);
 if isnan(ef)
     ef=1e10;
 end

@@ -1,8 +1,13 @@
-function [CS,CS1,CS2]=CSRebarMultiColsRec3DSymN(b,h,D,nb3Walls,dbmin,sepMin,Cc,...
-                                           WND,WNB,WDS,WNC)
+function [CS,CS1,CS2,CS1Col,CS2Col]=CSRebarMultiColsRec3DSymN(b,h,...
+                                        D,nb3Cols,dbmin,sepMin,Cc)
 dvs=10; % mm
 Ccx=Cc(1);
 Ccy=Cc(2);
+
+WND=[0.6];
+WNB=[0.4];
+WDS=[0.5];
+WNC=[0.6];
 
 %% Number of Different Diameters sizes
 ND = difDiamSizesLayers(D);
@@ -17,8 +22,8 @@ for i=2:ncols+1
     nbmaxX=(bpxy+sepMin)/(sepMin+dbmin);
 
     % Number of Rebars
-    NBLC=nb3Walls(i-1,:);
-    NBUC=nb3Walls(i,:);
+    NBLC=nb3Cols(i-1,:);
+    NBUC=nb3Cols(i,:);
     NR=2*NBLC(2)+2*NBLC(3);
     NRmax=2*nbmaxX+2*nbmaxY;
     
@@ -31,8 +36,8 @@ for i=2:ncols+1
     CDS=(dbmin/(max(D)))^0.5;
     
     % Number of rebars to cut
-    NBX2C=NBLC(2)-NBUC(2);
-    NBY2C=NBLC(3)-NBUC(3);
+    NBX2C=abs(NBLC(2)-NBUC(2));
+    NBY2C=abs(NBLC(3)-NBUC(3));
     if sum(NBLC(2:3))==0
         CSNC=1;
     else
@@ -68,6 +73,7 @@ for i=2:ncols+1
 end
 %% CS - Assembly and placing
 CS2=1/2*(mean(CSNBCol)+CSND^WND(1));
+CS2Col=0.5*(CSNBCol+CSND^WND);
 
 %% CS - Cutting and bending
 CS1=mean(CS1Col);

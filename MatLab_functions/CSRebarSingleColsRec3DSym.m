@@ -1,6 +1,8 @@
-function [CS,CS1,CS2]=CSRebarSingleColsRec3DSym(D,Dmin,NBX,NBY,NBmaxX,NBmaxY,...
-                                           WND,WNB,WDS,WNC)
-
+function [CS,CS1,CS2]=CSRebarSingleColsRec3DSym(D,Dmin,NBX,NBY,NBmaxX,NBmaxY)
+WND=[0.6];
+WNB=[0.4];
+WDS=[0.5];
+WNC=[0.5];
 %% Number of Different Diameters
 NDXY = difDiamSizesLayers(D(2:3));
 ND = difDiamSizesLayers(D);
@@ -24,7 +26,6 @@ NDCut=ND;
 
 CSDC=(1/NDCut)^0.5;
 CS1=1/3*(CDS^WDS(1)+CSNC^WNC(1)+CSDC);
-
 
 %% Assembly, placing
 CS2=1/2*(CSNB^WNB(1)+CSND^WND(1));

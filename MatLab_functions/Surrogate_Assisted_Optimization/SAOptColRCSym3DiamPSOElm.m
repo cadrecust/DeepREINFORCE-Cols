@@ -41,7 +41,8 @@ dbmin=rebarAvailable(1,2);
 sepMinDbmin=sepMinMaxHK13(dbmin,20,0);
 dvs=10;
 bpxy=max(b)-2*Ccx-2*dvs-2*sepMinDbmin-2*dbmin;
-nbmaxY=(bpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
+hpxy=max(h)-2*Ccx-2*dvs-2*sepMinDbmin-2*dbmin;
+nbmaxY=(hpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
 nbmaxX=(bpxy+sepMinDbmin)/(sepMinDbmin+dbmin);
 
 xmax=[ndiam,ndiam,ndiam,nbmaxX,nbmaxY];

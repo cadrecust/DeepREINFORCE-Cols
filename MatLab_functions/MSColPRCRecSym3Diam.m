@@ -1,8 +1,8 @@
-function [EffCols,MrCols,CSMultiCols,AsCols,distrRebarCols,ListDiamCols,...
-    RebarLowCol2Cut,WsCols,CostRebarCols,DiagramsCols,NeutrAxCols,nb3Cols,...
-    cutColHistory,constr]=MSColPRCRecSym3Diam(b,h,Cc,nb3Col1,db3,HCols,...
-    ws,fy,fcu,loadConditions,ucfactors,rebarAvailable,sepMin,sepMax,pmin,...
-    pmax,WfaConstr)
+function [EffCols,MrCols,PrCols,CSMultiCols,AsCols,distrRebarCols,ListDiamCols,...
+    RebarLowCol2Cut,WsCols,CostRebarCols,SeqCostRebarCols,DiagramsCols,...
+    NeutrAxCols,nb3Cols,cutColHistory,constr]=MSColPRCRecSym3Diam(b,h,Cc,...
+    nb3Col1,db3,HCols,ws,fy,fcu,loadConditions,ucfactors,rebarAvailable,...
+    sepMin,sepMax,pmin,pmax)
 
 ncols=max(size(b));
 distrRebarCols=cell(1,ncols+1);
@@ -10,30 +10,27 @@ ListDiamCols=cell(1,ncols+1);
 RebarLowCol2Cut=cell(1,ncols+1);
 cutColHistory=zeros(1,ncols+1);
 
-WND=WfaConstr(1);
-WNB=WfaConstr(2);
-WDS=WfaConstr(3);
-WNC=WfaConstr(4);
-
 Ccx=Cc(1);
 Ccy=Cc(2);
-
-dbmin=rebarAvailable(1,2);
 
 dvs=10;
 
 %% Construction performance
-ucwire=ucfactors(1);
-uclinks=ucfactors(2);
-ucrebar=ucfactors(3);
-quantwire=ucfactors(7);
-quantlinks=ucfactors(8);
-ucManCutBend=ucfactors(4);
-ucLorry=ucfactors(6);
-quantLorry=ucfactors(9);
-perfManCutBend=ucfactors(10);
-ucManTyeAssem=ucfactors(5);
-perfManTyeAssem=ucfactors(11);
+ucwire=ucfactors.ucRebarMaterials.ucwire;
+uclinks=ucfactors.ucRebarMaterials.uclinks;
+ucrebar=ucfactors.ucRebarMaterials.ucrebar;
+ucManTyeAssem=ucfactors.ucRebarMaterials.ucManTyeAssem;
+ucManCutBend=ucfactors.ucRebarMaterials.ucManCutBend;
+ucLorry=ucfactors.ucRebarMaterials.ucLorry;
+ucManGroupSort=ucfactors.ucRebarMaterials.ucManGroupSort;
+
+quantwire=ucfactors.quantRebar.quantwire;
+quantlinks=ucfactors.quantRebar.quantlinks;
+quantLorry=ucfactors.quantRebar.quantLorry;
+
+perfManCutBend=ucfactors.perfManRebar.perfManCutBend;
+perfManTyeAssem=ucfactors.perfManRebar.perfManTyeAssem;
+perfManGroupSort=ucfactors.perfManRebar.perfManGroupSort;
 
 Es=fy/0.00217;
 ab1=db3(1).^2*pi/4;
@@ -88,6 +85,7 @@ end
 if constr>0
     EffCols=zeros(1,ncols+1);
     MrCols=zeros(1,ncols+1);
+    PrCols=zeros(1,ncols+1);
     CSMultiCols=zeros(1,1);
     AsCols=zeros(1,ncols+1);
     distrRebarCols=cell(1,ncols+1);
@@ -96,7 +94,8 @@ if constr>0
     RebarLowCol2Cut=cell(1,ncols+1);
     NeutrAxCols=zeros(1,ncols);
     WsCols=zeros(1,ncols)+1e15;
-    CostRebarCols=zeros(1,1);
+    CostRebarCols=zeros(1,3);
+    SeqCostRebarCols=zeros(3,ncols);
     nb3Cols=zeros(ncols+1,3);
     return;
 end
@@ -105,6 +104,7 @@ for i=2:ncols
     %% Cuts, based on pure structural resistance efficiency
     dbcol=b(i-1)-b(i);
     dhcol=h(i-1)-h(i);
+    
     [AsCols(i),nb3Cols(i,:),EffCols(i),PrCols(i),MrCols(i),DiagramsCols{i},...
     NeutrAxCols(i),distrRebarCols{i},RebarLowCol2Cut{i-1},ListDiamCols{i},...
     cutFeasible]=OptimAsCutsMSColsRec(b(i),h(i),dbcol,dhcol,fcu(i),fy,...
@@ -118,7 +118,6 @@ for i=2:ncols
     fculow=fcu(i-1);
     WsCols(1,i-1)=WeightRebarMFColsRec(nb3Cols(i-1,:),nb3Cols(i,:),db3,ws,...
                                     Hcol,fculow);
-    
 end
 %% Cuts, based on pure structural resistance efficiency
 % This is for the top of the last column
@@ -141,15 +140,47 @@ WsCols(1,ncols)=WeightRebarMFColsRec(nb3Cols(ncols,:),nb3Cols(ncols+1,:),db3,ws,
 
 RebarLowCol2Cut{ncols+1}=zeros(size(ListDiamCols{ncols+1},1),1);
 
+%% Waste
+% Cut waste as multi-story column with PRC
+
+[netWaste,usedLengthStock,wasteLengthStock,wasteStockDb,numStocksUsed,orderedDbUsed,...
+	LbDb,NNDb]=cutWasteRebarMSColsRecPRC(nb3Cols,db3,12000,HCols,fcu);
+
 %% Overall constructability & Cost
-[CSMultiCols(1),CS1,CS2]=CSRebarMultiColsRec3DSymN(b,h,db3,nb3Cols,min(rebarAvailable(:,2)),sepMin,Cc,...
-                                           WND,WNB,WDS,WNC);
+[CSMultiCols(1),CS1,CS2,CS1Col,CS2Col]=CSRebarMultiColsRec3DSymN(b,h,db3,...
+                    nb3Cols,min(rebarAvailable(:,2)),sepMin,Cc);
 
 % Construction cost, considering constructability with cuts
 UCost=UCostRebarPrefab1(ucwire,uclinks,ucrebar,quantwire,quantlinks,...
                       ucManCutBend,ucLorry,quantLorry,perfManCutBend/CS1,...
                       ucManTyeAssem,perfManTyeAssem/CS2);
-CostRebarCols(1,1)=UCost*sum(WsCols);
+					  
+UCostLaborRebarWaste=UCostRebarWaste(ucManGroupSort,ucLorry,...
+                                    quantLorry,perfManGroupSort);
+									
+CostLaborWasteRebar=UCostLaborRebarWaste*netWaste*sum(WsCols);
+CostLaborRebar=(UCost-ucrebar)*sum(WsCols);
+CostRebarLabor=CostLaborRebar+CostLaborWasteRebar;
 
+CostRebarMaterial=ucrebar*(1+netWaste)*sum(WsCols);
+CostRebarCols(1,1)=CostRebarMaterial+CostRebarLabor;
+CostRebarCols(1,2)=CostRebarMaterial;
+CostRebarCols(1,3)=CostRebarLabor;
+
+% Sequential cost
+netWasteCol=netWaste/ncols;
+for i=1:ncols
+    UCostSeq(i)=UCostRebarPrefab1(ucwire,uclinks,ucrebar,quantwire,quantlinks,...
+                      ucManCutBend,ucLorry,quantLorry,perfManCutBend/CS1Col(i),...
+                      ucManTyeAssem,perfManTyeAssem/CS2Col(i));
+    
+    SeqCostLaborWasteRebar(i)=UCostLaborRebarWaste*netWasteCol*WsCols(i);
+    SeqCostLaborRebar(i)=(UCostSeq(i)-ucrebar)*WsCols(i);
+    SeqCostRebarMaterial(i)=ucrebar*(1+netWasteCol)*WsCols(i); % material cost
+    SeqCostRebarLabor(i)=SeqCostLaborRebar(i)+SeqCostLaborWasteRebar(i); % labor cost
+    SeqCostRebarCols(1,i)=SeqCostRebarMaterial(i)+SeqCostRebarLabor(i);
+    SeqCostRebarCols(2,i)=SeqCostRebarMaterial(i);
+    SeqCostRebarCols(3,i)=SeqCostRebarLabor(i);
+end
 
 end
