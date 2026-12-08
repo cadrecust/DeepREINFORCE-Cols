@@ -1,0 +1,4 @@
+clear al
+clc
+
+RebarOptDesignGUI()

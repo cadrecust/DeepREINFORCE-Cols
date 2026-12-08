@@ -1,0 +1,474 @@
+File C:\Users\luizv\OneDrive - HKUST Connect\PhD\PhD_Research\SAP2000_BIM\RC_Frame_BC_PIHAN_Ex03\RC_Frame3D_PIHAN_Beam_Columns.$2k was saved on m/d/yy at h:mm:ss
+ 
+TABLE:  "ACTIVE DEGREES OF FREEDOM"
+   UX=Yes   UY=Yes   UZ=Yes   RX=Yes   RY=Yes   RZ=Yes
+ 
+TABLE:  "ANALYSIS OPTIONS"
+   Solver=Advanced   SolverProc=Auto   Force32Bit=No   StiffCase=None   GeomMod=None   HingeOpt="In Elements"
+ 
+TABLE:  "AREA SECTION PROPERTIES"
+   Section=SLAB_200   Material=C30   MatAngle=0   AreaType=Shell   Type=Shell-Thin   DrillDOF=Yes   Thickness=200   BendThick=200   Color=Yellow   F11Mod=1   F22Mod=1   F12Mod=1   M11Mod=1   M22Mod=1   M12Mod=1   V13Mod=1   V23Mod=1 _
+        MMod=1   WMod=1   Notes="Added 05/09/2026 06:24:11 p. m."
+ 
+TABLE:  "AREA SECTION PROPERTY DESIGN PARAMETERS"
+   Section=SLAB_200   RebarMat=None   RebarOpt=Default
+ 
+TABLE:  "AREA SECTION PROPERTY - TIME DEPENDENT"
+   Section=SLAB_200   TypeSize=Auto   AutoSFSize=1
+ 
+TABLE:  "AUTO COMBINATION OPTION DATA 01 - GENERAL"
+   DesignType=Concrete   AutoGen=No
+ 
+TABLE:  "AUTO WAVE 3 - WAVE CHARACTERISTICS - GENERAL"
+   WaveChar=Default   WaveType="From Theory"   KinFactor=1   SWaterDepth=45000   WaveHeight=18000   WavePeriod=12   WaveTheory=Linear
+ 
+TABLE:  "CASE - STATIC 1 - LOAD ASSIGNMENTS"
+   Case=SLS   LoadType="Load pattern"   LoadName=IMPOSED_DL   LoadSF=1
+   Case=SLS   LoadType="Load pattern"   LoadName=LL   LoadSF=1
+   Case=SLS   LoadType="Load pattern"   LoadName=SELF_WEIGHT   LoadSF=1
+   Case=ULS-1a   LoadType="Load pattern"   LoadName=IMPOSED_DL   LoadSF=1.4
+   Case=ULS-1a   LoadType="Load pattern"   LoadName=LL   LoadSF=1.6
+   Case=ULS-1a   LoadType="Load pattern"   LoadName=SELF_WEIGHT   LoadSF=1.4
+ 
+TABLE:  "COMBINATION DEFINITIONS"
+   ComboName=ULS_1a   ComboType="Linear Add"   AutoDesign=No   SteelDesign=None   ConcDesign=Strength   AlumDesign=None   ColdDesign=None   GUID=e1c76e95-6ba2-4835-a263-01344b2da291
+   ComboName=SLS-1a   ComboType="Linear Add"   AutoDesign=No   SteelDesign=None   ConcDesign=None   AlumDesign=None   ColdDesign=None   GUID=da8d8ac7-d7f4-4db1-854c-8b00fc61792f
+ 
+TABLE:  "CONNECTIVITY - FRAME"
+   Frame=13   JointI=17   JointJ=18   IsCurved=No   GUID=3bb9f297-3550-4896-8e57-9a75643ddcf8
+   Frame=14   JointI=18   JointJ=19   IsCurved=No   GUID=b488192f-4362-4dd5-906e-07c0a9a1c0f6
+   Frame=15   JointI=19   JointJ=20   IsCurved=No   GUID=2919b568-3644-4be7-bcc9-27e15677e2df
+   Frame=16   JointI=21   JointJ=22   IsCurved=No   GUID=5c7eadff-ed1b-46a5-9ab4-4a9fe911a66d
+   Frame=17   JointI=22   JointJ=23   IsCurved=No   GUID=085a83f7-7c2c-4b5a-a463-2fae928a5cfd
+   Frame=18   JointI=23   JointJ=24   IsCurved=No   GUID=87e791e3-0649-49bc-8a31-cb02a85872bc
+   Frame=22   JointI=29   JointJ=30   IsCurved=No   GUID=30e9d8ab-307a-4de2-b245-709e6fc79962
+   Frame=23   JointI=30   JointJ=31   IsCurved=No   GUID=5fe9e3cc-03fe-4023-bdb6-b711c47cfb83
+   Frame=24   JointI=31   JointJ=32   IsCurved=No   GUID=1cd013ff-30ed-408b-b459-4ba3fa12d69d
+   Frame=25   JointI=33   JointJ=34   IsCurved=No   GUID=eb75792e-d229-4d3d-b03b-d29c34447591
+   Frame=26   JointI=34   JointJ=35   IsCurved=No   GUID=c934e9e1-6f39-467d-b64e-1f52930d9ad8
+   Frame=27   JointI=35   JointJ=36   IsCurved=No   GUID=6875ec48-9d1e-41ab-b355-9f44242812f3
+   Frame=49   JointI=18   JointJ=30   IsCurved=No   GUID=cc7d90e2-7603-439f-8a8e-81477f95c555
+   Frame=50   JointI=19   JointJ=31   IsCurved=No   GUID=ba477636-27ef-47b0-9257-9d112f8ee039
+   Frame=51   JointI=20   JointJ=32   IsCurved=No   GUID=7c9b2caa-2d35-4020-a8d3-8f483dde983a
+   Frame=58   JointI=22   JointJ=34   IsCurved=No   GUID=3fd9d381-fef2-4e82-b3fb-7d7c0d19e8c9
+   Frame=59   JointI=23   JointJ=35   IsCurved=No   GUID=4ee54e3d-01ab-47c8-bff1-7cbebbc5c625
+   Frame=60   JointI=24   JointJ=36   IsCurved=No   GUID=e9987eea-50ee-4364-8268-b14311f3c586
+   Frame=73   JointI=18   JointJ=22   IsCurved=No   GUID=97b7f8a1-10a3-4e37-940f-89e8cdd4dba0
+   Frame=74   JointI=19   JointJ=23   IsCurved=No   GUID=67e78e0a-ff79-4b54-b90b-4b76df5e60e3
+   Frame=75   JointI=20   JointJ=24   IsCurved=No   GUID=8f4a667c-32e0-4d9d-8f00-08418bb51d27
+   Frame=79   JointI=30   JointJ=34   IsCurved=No   GUID=05fe4e62-1787-4edc-8647-66b2dac96418
+   Frame=80   JointI=31   JointJ=35   IsCurved=No   GUID=5f3d14d2-b026-42f5-a034-f90b39548b96
+   Frame=81   JointI=32   JointJ=36   IsCurved=No   GUID=d20ffe1c-0ea0-457f-a53e-72b093d35d7b
+ 
+TABLE:  "COORDINATE SYSTEMS"
+   Name=GLOBAL   Type=Cartesian   X=0   Y=0   Z=0   AboutZ=0   AboutY=0   AboutX=0
+ 
+TABLE:  "DATABASE DOCUMENTATION"
+ 
+TABLE:  "DATABASE FORMAT TYPES"
+   UnitsCurr=Yes   OverrideE=No
+ 
+TABLE:  "FRAME AUTO MESH ASSIGNMENTS"
+   Frame=13   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=14   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=15   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=16   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=17   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=18   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=22   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=23   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=24   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=25   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=26   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=27   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=49   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=50   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=51   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=58   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=59   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=60   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=73   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=74   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=75   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=79   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=80   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+   Frame=81   AutoMesh=Yes   AtJoints=Yes   AtFrames=No   NumSegments=0   MaxLength=0   MaxDegrees=0
+ 
+TABLE:  "FRAME DESIGN PROCEDURES"
+   Frame=13   DesignProc="From Material"
+   Frame=14   DesignProc="From Material"
+   Frame=15   DesignProc="From Material"
+   Frame=16   DesignProc="From Material"
+   Frame=17   DesignProc="From Material"
+   Frame=18   DesignProc="From Material"
+   Frame=22   DesignProc="From Material"
+   Frame=23   DesignProc="From Material"
+   Frame=24   DesignProc="From Material"
+   Frame=25   DesignProc="From Material"
+   Frame=26   DesignProc="From Material"
+   Frame=27   DesignProc="From Material"
+   Frame=49   DesignProc="From Material"
+   Frame=50   DesignProc="From Material"
+   Frame=51   DesignProc="From Material"
+   Frame=58   DesignProc="From Material"
+   Frame=59   DesignProc="From Material"
+   Frame=60   DesignProc="From Material"
+   Frame=73   DesignProc="From Material"
+   Frame=74   DesignProc="From Material"
+   Frame=75   DesignProc="From Material"
+   Frame=79   DesignProc="From Material"
+   Frame=80   DesignProc="From Material"
+   Frame=81   DesignProc="From Material"
+ 
+TABLE:  "FRAME LOADS - DISTRIBUTED"
+   Frame=49   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=20   FOverLB=20   GUID=4db1a3a1-d745-44ad-9cd7-8c82b0758992
+   Frame=49   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=10   FOverLB=10   GUID=675c58f7-07c4-4701-bf4d-8beacb6484d5
+   Frame=50   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=20   FOverLB=20   GUID=06c62bc7-448a-4c9a-866e-37d6ed303020
+   Frame=50   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=10   FOverLB=10   GUID=62fa5e17-64e7-4485-87a1-fe41c71ab899
+   Frame=51   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=20   FOverLB=20   GUID=527d9dbd-9aeb-4bad-bdeb-b0637a14fc9f
+   Frame=51   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=10   FOverLB=10   GUID=b8fc0b26-d9b2-47e7-8cc2-fe1f095816c1
+   Frame=58   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=20   FOverLB=20   GUID=45da80a0-5aa6-4432-b593-5a79f4caa9bc
+   Frame=58   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=10   FOverLB=10   GUID=12fd3ea6-0ae3-4187-a5b6-d8ce41cc59ff
+   Frame=59   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=20   FOverLB=20   GUID=819982be-f538-4d26-bef8-6ba9c0d19e3f
+   Frame=59   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=10   FOverLB=10   GUID=447e204a-0832-4dd2-bf02-f656e6a91f52
+   Frame=60   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=20   FOverLB=20   GUID=cd6f2ee5-7f17-4e01-9db3-6b2ef324ef2d
+   Frame=60   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=6000   FOverLA=10   FOverLB=10   GUID=01910f49-d130-4525-9081-adc9fe17e214
+   Frame=73   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=20   FOverLB=20   GUID=97931c52-bf79-4061-9ce0-fefbe47ba7ca
+   Frame=73   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=10   FOverLB=10   GUID=471c799c-939c-4666-af0b-93a526567323
+   Frame=74   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=20   FOverLB=20   GUID=1d0e7827-8ae5-41eb-a84f-c112146aa192
+   Frame=74   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=10   FOverLB=10   GUID=7dff18d4-750f-4eaa-8597-bd6fccd7bc56
+   Frame=75   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=20   FOverLB=20   GUID=184436d2-3308-4f9f-a63c-2321d5f7eed9
+   Frame=75   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=10   FOverLB=10   GUID=4694cb52-332f-4079-bcd2-92dddab6195b
+   Frame=79   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=20   FOverLB=20   GUID=2e537e43-5afa-4f76-a6d3-8783dafc7930
+   Frame=79   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=10   FOverLB=10   GUID=5cdc3cc2-1d3d-4bad-aabc-0f7d6d9b8c00
+   Frame=80   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=20   FOverLB=20   GUID=357e0310-78cc-4b3c-926e-5fb12339c2b0
+   Frame=80   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=10   FOverLB=10   GUID=a43040a4-610a-47c2-8f39-1241ff37377b
+   Frame=81   LoadPat=LL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=20   FOverLB=20   GUID=86165afd-7246-4218-90f9-3b86f600633c
+   Frame=81   LoadPat=IMPOSED_DL   CoordSys=GLOBAL   Type=Force   Dir=Gravity   DistType=RelDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=5500   FOverLA=10   FOverLB=10   GUID=b762a482-c5e5-4571-a509-e03cc3640d4b
+ 
+TABLE:  "FRAME LOAD TRANSFER OPTIONS"
+   Frame=13   Transfer=Yes
+   Frame=14   Transfer=Yes
+   Frame=15   Transfer=Yes
+   Frame=16   Transfer=Yes
+   Frame=17   Transfer=Yes
+   Frame=18   Transfer=Yes
+   Frame=22   Transfer=Yes
+   Frame=23   Transfer=Yes
+   Frame=24   Transfer=Yes
+   Frame=25   Transfer=Yes
+   Frame=26   Transfer=Yes
+   Frame=27   Transfer=Yes
+   Frame=49   Transfer=Yes
+   Frame=50   Transfer=Yes
+   Frame=51   Transfer=Yes
+   Frame=58   Transfer=Yes
+   Frame=59   Transfer=Yes
+   Frame=60   Transfer=Yes
+   Frame=73   Transfer=Yes
+   Frame=74   Transfer=Yes
+   Frame=75   Transfer=Yes
+   Frame=79   Transfer=Yes
+   Frame=80   Transfer=Yes
+   Frame=81   Transfer=Yes
+ 
+TABLE:  "FRAME OUTPUT STATION ASSIGNMENTS"
+   Frame=13   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=14   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=15   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=16   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=17   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=18   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=22   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=23   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=24   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=25   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=26   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=27   StationType=MinNumSta   MinNumSta=3   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=49   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=50   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=51   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=58   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=59   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=60   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=73   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=74   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=75   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=79   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=80   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+   Frame=81   StationType=MaxStaSpcg   MaxStaSpcg=500   AddAtElmInt=Yes   AddAtPtLoad=Yes
+ 
+TABLE:  "FRAME SECTION ASSIGNMENTS"
+   Frame=13   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=14   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=15   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=16   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=17   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=18   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=22   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=23   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=24   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=25   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=26   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=27   AutoSelect=N.A.   AnalSect=COL_bXh_300X350   MatProp=Default
+   Frame=49   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=50   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=51   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=58   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=59   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=60   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=73   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=74   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=75   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=79   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=80   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+   Frame=81   AutoSelect=N.A.   AnalSect=BEAM_250X400   MatProp=Default
+ 
+TABLE:  "FRAME SECTION PROPERTIES 01 - GENERAL"
+   SectionName=BEAM_250X400   Material=C30   Shape=Rectangular   t3=400   t2=250   Area=100000   TorsConst=1273451646.16903   I33=1333333333.33333   I22=520833333.333333   I23=0   AS2=83333.3333333333   AS3=83333.3333333333 _
+        S33=6666666.66666667   S22=4166666.66666667   Z33=10000000   Z22=6250000   R33=115.470053837925   R22=72.1687836487032   Color=Green   FromFile=No   AMod=1   A2Mod=1   A3Mod=1   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1   Notes="Added 05/09/2026 06:15:07 p. m."
+   SectionName=COL_bXh_300X350   Material=C30   Shape=Rectangular   t3=350   t2=300   Area=105000   TorsConst=1525513119.53353   I33=1071875000   I22=787500000   I23=0   AS2=87500   AS3=87500   S33=6125000   S22=5250000   Z33=9187500 _
+        Z22=7875000   R33=101.036297108185   R22=86.6025403784439   Color=Cyan   FromFile=No   AMod=1   A2Mod=1   A3Mod=1   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1   Notes="Added 05/09/2026 06:18:16 p. m."
+ 
+TABLE:  "FRAME SECTION PROPERTIES 02 - CONCRETE COLUMN"
+   SectionName=BEAM_250X400   RebarMatL=Rebar   RebarMatC=Rebar   ReinfConfig=Rectangular   LatReinf=Ties   Cover=40   NumBars3Dir=3   NumBars2Dir=3   BarSizeL=#9   BarSizeC=#4   SpacingC=150   NumCBars2=3   NumCBars3=3   ReinfType=Design
+   SectionName=COL_bXh_300X350   RebarMatL=Rebar   RebarMatC=Rebar   ReinfConfig=Rectangular   LatReinf=Ties   Cover=40   NumBars3Dir=3   NumBars2Dir=3   BarSizeL=#9   BarSizeC=#4   SpacingC=150   NumCBars2=3   NumCBars3=3   ReinfType=Design
+ 
+TABLE:  "FRAME SECTION PROPERTIES 13 - TIME DEPENDENT"
+   SectionName=BEAM_250X400   TypeSize=Auto   AutoSFSize=1
+   SectionName=COL_bXh_300X350   TypeSize=Auto   AutoSFSize=1
+ 
+TABLE:  "FUNCTION - PLOT FUNCTIONS"
+   PlotFunc="Input Energy"   Type=Energy   Component=Input   Mode=All
+ 
+TABLE:  "FUNCTION - POWER SPECTRAL DENSITY - USER"
+   Name=UNIFPSD   Frequency=0   Value=1
+   Name=UNIFPSD   Frequency=1   Value=1
+ 
+TABLE:  "FUNCTION - RESPONSE SPECTRUM - USER"
+   Name=UNIFRS   Period=0   Accel=1   FuncDamp=0.05
+   Name=UNIFRS   Period=1   Accel=1
+ 
+TABLE:  "FUNCTION - STEADY STATE - USER"
+   Name=UNIFSS   Frequency=0   Value=1
+   Name=UNIFSS   Frequency=1   Value=1
+ 
+TABLE:  "FUNCTION - TIME HISTORY - USER"
+   Name=RAMPTH   Time=0   Value=0
+   Name=RAMPTH   Time=1   Value=1
+   Name=RAMPTH   Time=4   Value=1
+   Name=UNIFTH   Time=0   Value=1
+   Name=UNIFTH   Time=1   Value=1
+ 
+TABLE:  "GRID LINES"
+   CoordSys=GLOBAL   AxisDir=X   GridID=B   XRYZCoord=-3000   LineType=Primary   LineColor=Gray8Dark   Visible=Yes   BubbleLoc=End   AllVisible=Yes   BubbleSize=1312.5
+   CoordSys=GLOBAL   AxisDir=X   GridID=C   XRYZCoord=3000   LineType=Primary   LineColor=Gray8Dark   Visible=Yes   BubbleLoc=End
+   CoordSys=GLOBAL   AxisDir=Y   GridID=2   XRYZCoord=0   LineType=Primary   LineColor=Gray8Dark   Visible=Yes   BubbleLoc=Start
+   CoordSys=GLOBAL   AxisDir=Y   GridID=3   XRYZCoord=5500   LineType=Primary   LineColor=Gray8Dark   Visible=Yes   BubbleLoc=Start
+   CoordSys=GLOBAL   AxisDir=Z   GridID=Z1   XRYZCoord=0   LineType=Primary   LineColor=Gray8Dark   Visible=Yes   BubbleLoc=End
+   CoordSys=GLOBAL   AxisDir=Z   GridID=Z2   XRYZCoord=3000   LineType=Primary   LineColor=Gray8Dark   Visible=Yes   BubbleLoc=End
+   CoordSys=GLOBAL   AxisDir=Z   GridID=Z3   XRYZCoord=6000   LineType=Primary   LineColor=Gray8Dark   Visible=Yes   BubbleLoc=End
+   CoordSys=GLOBAL   AxisDir=Z   GridID=Z4   XRYZCoord=9000   LineType=Primary   LineColor=Gray8Dark   Visible=Yes   BubbleLoc=End
+ 
+TABLE:  "GROUPS 1 - DEFINITIONS"
+   GroupName=ALL   Selection=Yes   SectionCut=Yes   Steel=Yes   Concrete=Yes   Aluminum=Yes   ColdFormed=Yes   Stage=Yes   Bridge=Yes   AutoSeismic=No   AutoWind=No   SelDesSteel=No   SelDesAlum=No   SelDesCold=No   MassWeight=Yes   Color=Red
+ 
+TABLE:  "JOINT COORDINATES"
+   Joint=17   CoordSys=GLOBAL   CoordType=Cartesian   XorR=-3000   Y=0   Z=0   SpecialJt=No   GUID=c43c2342-4190-4b90-96dd-40eedf8e0301
+   Joint=18   CoordSys=GLOBAL   CoordType=Cartesian   XorR=-3000   Y=0   Z=3000   SpecialJt=No   GUID=6d1d5144-b9d4-438b-844a-b8dace93ef7e
+   Joint=19   CoordSys=GLOBAL   CoordType=Cartesian   XorR=-3000   Y=0   Z=6000   SpecialJt=No   GUID=b377ef1f-f689-44f9-b115-9f6bfdc923c7
+   Joint=20   CoordSys=GLOBAL   CoordType=Cartesian   XorR=-3000   Y=0   Z=9000   SpecialJt=No   GUID=d270e596-0b4e-4964-93dd-09e67adfaeec
+   Joint=21   CoordSys=GLOBAL   CoordType=Cartesian   XorR=-3000   Y=5500   Z=0   SpecialJt=No   GUID=2909864f-89fd-42f8-8e98-bf7cbf29c70f
+   Joint=22   CoordSys=GLOBAL   CoordType=Cartesian   XorR=-3000   Y=5500   Z=3000   SpecialJt=No   GUID=7c726a20-7af2-4f39-8397-a48839834214
+   Joint=23   CoordSys=GLOBAL   CoordType=Cartesian   XorR=-3000   Y=5500   Z=6000   SpecialJt=No   GUID=29dfb211-eb3a-443c-a1d4-dc984863d23b
+   Joint=24   CoordSys=GLOBAL   CoordType=Cartesian   XorR=-3000   Y=5500   Z=9000   SpecialJt=No   GUID=d2128249-7d85-4ac7-835f-13b995a28b49
+   Joint=29   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3000   Y=0   Z=0   SpecialJt=No   GUID=2d81b336-0eef-4bac-9f2b-0f230806fdb5
+   Joint=30   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3000   Y=0   Z=3000   SpecialJt=No   GUID=c6065733-b25b-4c83-9557-0cffdc293d0e
+   Joint=31   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3000   Y=0   Z=6000   SpecialJt=No   GUID=a5fa8ad0-86cd-4fb4-a1bc-6adfd0fc69e2
+   Joint=32   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3000   Y=0   Z=9000   SpecialJt=No   GUID=397d3b83-faee-484a-92c6-4c4b5fc0571d
+   Joint=33   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3000   Y=5500   Z=0   SpecialJt=No   GUID=df14a4d2-ee75-45c9-8d04-73360f4e72dd
+   Joint=34   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3000   Y=5500   Z=3000   SpecialJt=No   GUID=7104ce49-acf0-45df-be1a-c8c1ff4a9827
+   Joint=35   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3000   Y=5500   Z=6000   SpecialJt=No   GUID=483d59fd-14db-4bf5-aee9-f1da7525d2eb
+   Joint=36   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3000   Y=5500   Z=9000   SpecialJt=No   GUID=3a794d2b-cc06-491e-bc46-e54c2787e5bc
+ 
+TABLE:  "JOINT PATTERN DEFINITIONS"
+   Pattern=Default
+ 
+TABLE:  "JOINT RESTRAINT ASSIGNMENTS"
+   Joint=17   U1=Yes   U2=Yes   U3=Yes   R1=Yes   R2=Yes   R3=Yes
+   Joint=21   U1=Yes   U2=Yes   U3=Yes   R1=Yes   R2=Yes   R3=Yes
+   Joint=29   U1=Yes   U2=Yes   U3=Yes   R1=Yes   R2=Yes   R3=Yes
+   Joint=33   U1=Yes   U2=Yes   U3=Yes   R1=Yes   R2=Yes   R3=Yes
+ 
+TABLE:  "LOAD CASE DEFINITIONS"
+   Case=SLS   Type=LinStatic   InitialCond=Zero   DesTypeOpt="Prog Det"   DesignType=Dead   DesActOpt="Prog Det"   DesignAct=Non-Composite   AutoType=None   RunCase=Yes   GUID=621eaa07-9b35-43c6-b70d-5dd2d9079590
+   Case=ULS-1a   Type=LinStatic   InitialCond=Zero   DesTypeOpt="Prog Det"   DesignType=Dead   DesActOpt="Prog Det"   DesignAct=Non-Composite   AutoType=None   RunCase=Yes   GUID=70756911-e9fb-4782-8c9f-61a44c343b6a
+ 
+TABLE:  "LOAD PATTERN DEFINITIONS"
+   LoadPat=LL   DesignType=Live   SelfWtMult=0   GUID=6e448e14-0993-430e-90d0-57f06b0fa106   Notes="Added 05/09/2026 06:36:51 p. m."
+   LoadPat=SELF_WEIGHT   DesignType=Dead   SelfWtMult=1   GUID=8824fafe-b37e-44a5-8ff2-8cc5ce9b03f8   Notes="Added 05/09/2026 06:37:32 p. m."
+   LoadPat=IMPOSED_DL   DesignType=Dead   SelfWtMult=0   GUID=657c01f6-6bff-45a4-9619-cdaa58f00960   Notes="Added 05/09/2026 06:40:05 p. m."
+ 
+TABLE:  "MASS SOURCE"
+   MassSource=MSSSRC1   Elements=Yes   Masses=Yes   Loads=No   IsDefault=Yes
+ 
+TABLE:  "MATERIAL PROPERTIES 01 - GENERAL"
+   Material=C30   Type=Concrete   Grade=C30   SymType=Isotropic   TempDepend=No   Color=Yellow   GUID=fe074e0b-254f-4feb-bc90-e7edc8c87200   Notes="EN 1992-1-1 per EN 206-1 C30/37 05/09/2026 04:45:32 p. m."
+   Material=C35   Type=Concrete   Grade=C35   SymType=Isotropic   TempDepend=No   Color=Yellow   GUID=0fe0fc8e-4569-4e42-a1f6-4f9cd7060170   Notes="EN 1992-1-1 per EN 206-1 C30/37 05/09/2026 04:45:32 p. m."
+   Material=Rebar   Type=Rebar   SymType=Uniaxial   TempDepend=No   Color=Blue   GUID=4e7b0266-a038-4702-bb02-933511c4afed   Notes="Rebar added 05/09/2026 06:15:07 p. m."
+   Material=S355   Type=Steel   Grade=S355   SymType=Isotropic   TempDepend=No   Color=Magenta   Notes="EN 1993-1-1 per EN 10025-2 S355 05/09/2026 04:45:32 p. m."
+   Material=Tendon   Type=Tendon   SymType=Uniaxial   TempDepend=No   Color=Magenta   GUID=4a99bc23-41d3-4529-8f0f-3a712cbd2931   Notes="Tendon added 06/09/2026 12:06:57 p. m."
+ 
+TABLE:  "MATERIAL PROPERTIES 02 - BASIC MECHANICAL PROPERTIES"
+   Material=C30   UnitWeight=2.499261766E-05   UnitMass=2.5485377E-09   E1=22200   G12=9250   U12=0.2   A1=1E-05
+   Material=C35   UnitWeight=2.499261766E-05   UnitMass=2.5485377E-09   E1=23700   G12=9875   U12=0.2   A1=1E-05
+   Material=Rebar   UnitWeight=7.69728639422648E-05   UnitMass=7.84904737995992E-09   E1=199947.978795958   A1=1.16999994421006E-05
+   Material=S355   UnitWeight=7.69728639422648E-05   UnitMass=7.84904737995992E-09   E1=210000   G12=80769.2307692308   U12=0.3   A1=1.17E-05
+   Material=Tendon   UnitWeight=7.69728639422648E-05   UnitMass=7.84904737995992E-09   E1=196500.5998512   A1=1.16999994421006E-05
+ 
+TABLE:  "MATERIAL PROPERTIES 03A - STEEL DATA"
+   Material=S355   Fy=355   Fu=510   EffFy=390.5   EffFu=561   SSCurveOpt=Simple   SSHysType=Kinematic   SHard=0.015   SMax=0.11   SRup=0.17   FinalSlope=-0.1
+ 
+TABLE:  "MATERIAL PROPERTIES 03B - CONCRETE DATA"
+   Material=C30   Fc=30   eFc=30   LtWtConc=No   SSCurveOpt=Mander   SSHysType=Takeda   SFc=0.00181818   SCap=0.005   FinalSlope=-0.1   FAngle=0   DAngle=0
+   Material=C35   Fc=35   eFc=35   LtWtConc=No   SSCurveOpt=Mander   SSHysType=Takeda   SFc=0.00181818   SCap=0.005   FinalSlope=-0.1   FAngle=0   DAngle=0
+ 
+TABLE:  "MATERIAL PROPERTIES 03E - REBAR DATA"
+   Material=Rebar   Fy=500   Fu=620.52821005642   EffFy=455.054020708042   EffFu=682.581031062062   SSCurveOpt=Simple   SSHysType=Kinematic   SHard=0.01   SCap=0.09   FinalSlope=-0.1   UseCTDef=No
+ 
+TABLE:  "MATERIAL PROPERTIES 03F - TENDON DATA"
+   Material=Tendon   Fy=1689.90515872032   Fu=1861.58463016926   SSCurveOpt="270 ksi"   SSHysType=Kinematic   FinalSlope=-0.1
+ 
+TABLE:  "MATERIAL PROPERTIES 06 - DAMPING PARAMETERS"
+   Material=C30   ModalRatio=0   VisMass=0   VisStiff=0   HysMass=0   HysStiff=0
+   Material=C35   ModalRatio=0   VisMass=0   VisStiff=0   HysMass=0   HysStiff=0
+   Material=Rebar   ModalRatio=0   VisMass=0   VisStiff=0   HysMass=0   HysStiff=0
+   Material=S355   ModalRatio=0   VisMass=0   VisStiff=0   HysMass=0   HysStiff=0
+   Material=Tendon   ModalRatio=0   VisMass=0   VisStiff=0   HysMass=0   HysStiff=0
+ 
+TABLE:  "OPTIONS - COLORS - DISPLAY"
+   DeviceType=Screen   Points=Blue   LinesFrame=Blue   LinesFrmDL=Blue   LinesCable=Green   LinesTendon=Green   SpringLinks=Green   Restraints=Green   Releases=Green   Axes=Cyan   Text=Black   ShadowLines=Gray8Dark   GuideLines=Gray8Dark _
+        Highlight=Red   Selection=10504778   AreaFillBot=Red   AreaFillTop=16744703   AreaFillSd=Red   AreaEdge=DarkRed   SolidF1=Gray4   SolidF2=Gray4   SolidF3=Green   SolidF4=Yellow   SolidF5=White   SolidF6=Cyan   SolidEdge=DarkRed _
+        Floor=Gray4   Background=White   BGLowLeft=White   BGLowRight=White   BGUpRight=White   Darkness=0
+   DeviceType=Printer   Points=Gray8Dark   LinesFrame=Black   LinesFrmDL=Gray4   LinesCable=Black   LinesTendon=Black   SpringLinks=Gray8Dark   Restraints=Gray8Dark   Releases=Gray4   Axes=Black   Text=Black   ShadowLines=Gray4 _
+        GuideLines=Gray4   Highlight=Black   Selection=Black   AreaFillBot=Gray4   AreaFillTop=Gray8Dark   AreaFillSd=Gray4   AreaEdge=Black   SolidF1=Gray1Light   SolidF2=Gray2   SolidF3=Gray3   SolidF4=Gray4   SolidF5=Gray5 _
+        SolidF6=Gray6   SolidEdge=Black   Floor=Gray4   Background=White   BGLowLeft=White   BGLowRight=White   BGUpRight=White   Darkness=0.5
+   DeviceType="Color Printer"   Points=Blue   LinesFrame=Blue   LinesFrmDL=Blue   LinesCable=Green   LinesTendon=Green   SpringLinks=Green   Restraints=Green   Releases=Green   Axes=Cyan   Text=Black   ShadowLines=Gray8Dark _
+        GuideLines=Gray8Dark   Highlight=Red   Selection=10504778   AreaFillBot=Red   AreaFillTop=16744703   AreaFillSd=Red   AreaEdge=DarkRed   SolidF1=Red   SolidF2=Blue   SolidF3=Green   SolidF4=Yellow   SolidF5=White   SolidF6=Cyan _
+        SolidEdge=DarkRed   Floor=Gray4   Background=White   BGLowLeft=White   BGLowRight=White   BGUpRight=White   Darkness=0.5
+ 
+TABLE:  "OPTIONS - COLORS - OUTPUT"
+   DeviceType=Screen   Contour1=13107400   Contour2=6553828   Contour3=Red   Contour4=16639   Contour5=Orange   Contour6=43775   Contour7=54527   Contour8=Yellow   Contour9=65408   Contour10=Green   Contour11=8453888   Contour12=Cyan _
+        Contour13=16755200   Contour14=16733440   Contour15=Blue   Transpare=0.5   Ratio1=Cyan   Ratio2=Green   Ratio3=Yellow   Ratio4=Orange   Ratio5=Red   RatioNotD=Gray4   RatioNotC=Red   RatioVal1=0.5   RatioVal2=0.7   RatioVal3=0.9 _
+        RatioVal4=1   DFillPos=Blue   DFillNeg=Red   DFillRPos=Green   DFillRNeg=Green
+   DeviceType=Printer   Contour1=Black   Contour2=3158064   Contour3=4210752   Contour4=5263440   Contour5=6316128   Contour6=7368816   Contour7=Gray8Dark   Contour8=Gray7   Contour9=Gray6   Contour10=Gray5   Contour11=Gray4 _
+        Contour12=Gray3   Contour13=Gray2   Contour14=Gray1Light   Contour15=White   Transpare=0   Ratio1=Gray2   Ratio2=Gray4   Ratio3=Gray8Dark   Ratio4=4210752   Ratio5=Black   RatioNotD=Gray4   RatioNotC=Black   RatioVal1=0.5 _
+        RatioVal2=0.7   RatioVal3=0.9   RatioVal4=1   DFillPos=Gray8Dark   DFillNeg=Gray8Dark   DFillRPos=4210752   DFillRNeg=4210752
+   DeviceType="Color Printer"   Contour1=13107400   Contour2=6553828   Contour3=Red   Contour4=16639   Contour5=Orange   Contour6=43775   Contour7=54527   Contour8=Yellow   Contour9=65408   Contour10=Green   Contour11=8453888 _
+        Contour12=Cyan   Contour13=16755200   Contour14=16733440   Contour15=Blue   Transpare=0   Ratio1=Cyan   Ratio2=Green   Ratio3=Yellow   Ratio4=Orange   Ratio5=Red   RatioNotD=Gray4   RatioNotC=Red   RatioVal1=0.5   RatioVal2=0.7 _
+        RatioVal3=0.9   RatioVal4=1   DFillPos=Blue   DFillNeg=Red   DFillRPos=Green   DFillRNeg=Green
+ 
+TABLE:  "OVERWRITES - CONCRETE DESIGN - HONG KONG CP 2013"
+   Frame=13   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=14   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=15   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=16   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=17   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=18   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=22   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=23   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=24   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=25   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=26   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=27   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=49   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=50   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=51   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=58   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=59   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=60   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=73   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=74   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=75   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=79   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=80   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+   Frame=81   DesignSect="Program Determined"   FrameType="Program Determined"   RLLF=0   XLMajor=0   XLMinor=0   BetaMajor=0   BetaMinor=0   CmMajor=0   CmMinor=0   DnsMajor=0   DnsMinor=0   DsMajor=0   DsMinor=0
+ 
+TABLE:  "PREFERENCES - ALUMINUM DESIGN - AA-ASD 2000"
+   THDesign=Envelopes   FrameType="Moment Frame"   SRatioLimit=1   MaxIter=1   LatFact=1.33333333333333   UseLatFact=No   Bridge=No
+ 
+TABLE:  "PREFERENCES - COLD FORMED DESIGN - AISI-ASD96"
+   THDesign=Envelopes   FrameType="Braced Frame"   SRatioLimit=1   MaxIter=1   OmegaBS=1.67   OmegaBUS=1.67   OmegaBLTB=1.67   OmegaVS=1.67   OmegaVNS=1.5   OmegaT=1.67   OmegaC=1.8
+ 
+TABLE:  "PREFERENCES - CONCRETE DESIGN - HONG KONG CP 2013"
+   THDesign=Envelopes   NumCurves=24   NumPoints=11   MinEccen=Yes   PatLLF=0.75   UFLimit=0.95   GammaS=1.15   GammaC=1.5   GammaM=1.25
+ 
+TABLE:  "PREFERENCES - DIMENSIONAL"
+   MergeTol=1   FineGrid=250   Nudge=250   SelectTol=3   SnapTol=12   SLineThick=2   PLineThick=4   MaxFont=8   MinFont=3   AutoZoom=10   ShrinkFact=70   TextFileLen=240
+ 
+TABLE:  "PREFERENCES - STEEL DESIGN - AISC 360-16"
+   THDesign=Envelopes   FrameType=SMF   PatLLF=0.75   SRatioLimit=0.95   MaxIter=1   SDC=D   SeisCode=Yes   SeisLoad=Yes   ImpFactor=1   SystemRho=1   SystemSds=0.5   SystemR=8   SystemCd=5.5   Omega0=3   Provision=LRFD _
+        AMethod="Direct Analysis"   SOMethod="General 2nd Order"   SRMethod="Tau-b Fixed"   NLCoeff=0.002   PhiB=0.9   PhiC=0.9   PhiTY=0.9   PhiTF=0.75   PhiV=0.9   PhiVRolledI=1   PhiVT=0.9   PlugWeld=Yes   HSSWelding=ERW   HSSReduceT=No _
+        CheckDefl=No   DLRat=120   SDLAndLLRat=120   LLRat=360   TotalRat=240   NetRat=240
+ 
+TABLE:  "PROGRAM CONTROL"
+   ProgramName=SAP2000   Version=22.0.0   CurrUnits="N, mm, C"   SteelCode="AISC 360-16"   ConcCode="Hong Kong CP 2013"   AlumCode="AA-ASD 2000"   ColdCode=AISI-ASD96   RegenHinge=Yes
+ 
+TABLE:  "PROJECT INFORMATION"
+   Item="Company Name"   Data="Computers and Structures, Inc."
+   Item="Client Name"
+   Item="Project Name"
+   Item="Project Number"
+   Item="Model Name"
+   Item="Model Description"
+   Item="Revision Number"
+   Item="Frame Type"
+   Item=Engineer
+   Item=Checker
+   Item=Supervisor
+   Item="Issue Code"
+   Item="Design Code"
+ 
+TABLE:  "REBAR SIZES"
+   RebarID=#2   Area=32.258   Diameter=6.35
+   RebarID=#3   Area=70.9675996154547   Diameter=9.525
+   RebarID=#4   Area=129.032001922727   Diameter=12.7
+   RebarID=#5   Area=199.999601538181   Diameter=15.875
+   RebarID=#6   Area=283.870398461819   Diameter=19.05
+   RebarID=#7   Area=387.096015381813   Diameter=22.225
+   RebarID=#8   Area=509.676413843632   Diameter=25.4
+   RebarID=#9   Area=645.16   Diameter=28.6512005329132
+   RebarID=#10   Area=819.35318769455   Diameter=32.2579995155334
+   RebarID=#11   Area=1006.44956308365   Diameter=35.8139991521835
+   RebarID=#14   Area=1451.61   Diameter=43.0021989583969
+   RebarID=#18   Area=2580.64   Diameter=57.3277992248535
+   RebarID=10M   Area=100.000002655387   Diameter=11.300000667572
+   RebarID=15M   Area=200.000005310774   Diameter=15.9999999403954
+   RebarID=20M   Area=300.000017579794   Diameter=19.4999997854233
+   RebarID=25M   Area=500.000022890568   Diameter=25.2000016093254
+   RebarID=30M   Area=700.000008974075   Diameter=29.9000008821487
+   RebarID=35M   Area=1000.00004578114   Diameter=35.7000011444092
+   RebarID=45M   Area=1500.00010712624   Diameter=43.7000003576279
+   RebarID=55M   Area=2500.00007599831   Diameter=56.4000033855438
+   RebarID=6d   Area=28.3000004149973   Diameter=6.00000016689301
+   RebarID=8d   Area=50.2999995571375   Diameter=7.99999997019768
+   RebarID=10d   Area=78.5000013634562   Diameter=9.99999977350235
+   RebarID=12d   Area=113.000009249449   Diameter=12.000000333786
+   RebarID=14d   Area=154.000010818839   Diameter=14.0000008940697
+   RebarID=16d   Area=201.000015431643   Diameter=15.9999999403954
+   RebarID=20d   Area=314.000005453825   Diameter=19.9999995470047
+   RebarID=25d   Area=491.000008711815   Diameter=25.0000001907349
+   RebarID=26d   Area=531.000029001236   Diameter=25.9999997138977
+   RebarID=28d   Area=616.000043275356   Diameter=28.0000017881393
+   RebarID=N12   Area=113.000009249449   Diameter=12.000000333786
+   RebarID=N16   Area=201.000015431643   Diameter=15.9999999403954
+   RebarID=N20   Area=314.000005453825   Diameter=19.9999995470047
+   RebarID=N24   Area=452.000036997795   Diameter=24.000000667572
+   RebarID=N28   Area=616.000043275356   Diameter=28.0000017881393
+   RebarID=N32   Area=804.00006172657   Diameter=31.9999998807907
+   RebarID=N36   Area=1020.00001747131   Diameter=36.000001001358
+ 
+TABLE:  "SOLID PROPERTY DEFINITIONS"
+   SolidProp=Solid1   Material=C35   MatAngleA=0   MatAngleB=0   MatAngleC=0   InComp=Yes   Color=Yellow
+ 
+END TABLE DATA

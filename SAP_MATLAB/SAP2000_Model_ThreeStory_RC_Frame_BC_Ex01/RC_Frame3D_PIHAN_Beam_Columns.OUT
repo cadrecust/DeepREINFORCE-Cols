@@ -1,0 +1,24 @@
+
+
+ SAP2000 v22.0.0 Ultimate 64-bit (Analysis Build 9780/64)                       
+ File: C:\Users\luizv\OneDrive...BC_PIHAN_Ex03\RC_Frame3D_PIHAN_Beam_Columns.OUT
+                                                                     
+                                                                       
+
+ D I S P L A C E M E N T   D E G R E E S   O F   F R E E D O M
+
+         (A) = Active DOF, equilibrium equation
+         (-) = Restrained DOF, reaction computed
+         (+) = Constrained DOF
+         (>) = External substructure DOF
+         ( ) = Null DOF
+
+  JOINTS              UX  UY  UZ  RX  RY  RZ
+      17               -   -   -   -   -   -
+      18 TO      20    A   A   A   A   A   A
+      21               -   -   -   -   -   -
+      22 TO      24    A   A   A   A   A   A
+      29               -   -   -   -   -   -
+      30 TO      32    A   A   A   A   A   A
+      33               -   -   -   -   -   -
+      34 TO      36    A   A   A   A   A   A
