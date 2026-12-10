@@ -1,81 +1,117 @@
-function [columnLinesGrouping,AxialMSCol,MxMSCol,MyMSCol,VxMSCol,VyMSCol] = ...
-    ProcessDesignForcesMSColumns(nameDataFileFromSAPModel, nameFileFromBIM)
+function [columnLinesGrouping, loadConditions] = ...
+    ProcessDesignForcesMSColumns(nameDataFileFromSAPModel)
 % ProcessDesignForcesMSColumns
-%   Group extracted column elements into column lines (plan position) and
-%   order the elements within each line from bottom to top (by story).
+%   Read the .mat file produced by SAP2000_ForceExtractor_GUI and
+%   assemble the 4-D tensor loadConditions(iLoad, 1:4, story, line)
+%   used by SAC_OptimMultiCol_Sym3Diam_PRC_Ex01.m.
+%
+%   colForces.{Axial,M2,M3,V2,V3} are [nRows x 7] with:
+%     1 = value
+%     2 = story
+%     3 = x_idx
+%     4 = y_idx
+%     5 = frame number (SAP element)
+%     6 = pos   (1 = bottom, 2 = top,  0 = max-abs for V2/V3)
+%     7 = combo index  (1..nCombos)
+%
+%   Load ordering (Option A):
+%     iLoad = (ic - 1) * 2 + pos,    ic = 1..nCombos, pos = 1,2
+%   so load 1 = combo1-bottom, load 2 = combo1-top,
+%      load 3 = combo2-bottom, load 4 = combo2-top, ...
 %
 %   INPUTS:
-%     nameDataFileFromSAPModel - path to .mat file saved by the GUI.
-%                                Must contain 'colData'.
-%     nameFileFromBIM          - path to the BIM file (kept for future use;
-%                                not used yet).
+%     nameDataFileFromSAPModel - path to the .mat file.
 %
-%   OUTPUT:
-%     columnLinesGrouping - 1 x nColumnLines cell array. Each cell holds a
-%                           column vector of indices k (1..ncolumnElem)
-%                           such that colData(k, 7:8) equals the same
-%                           (x_idx, y_idx), sorted by story (colData(k,6))
-%                           ascending (bottom -> top).
+%   OUTPUTS:
+%     columnLinesGrouping - 1 x nLines cell; entry i is the vector of
+%                           colForces.Axial row indices for line i,
+%                           sorted by [story, pos, combo].
+%     loadConditions      - [nLoads x 4 x nStories x nLines] with
+%                           nLoads = nCombos * 2.
+%                           dim 2 = [load_i, Axial, M2, M3].
+%                           Axial keeps sign; M2, M3 are abs().
 %
-%   colData format (ncolumnElem x 8):
-%     col 1: max |Axial|
-%     col 2: max |M2|
-%     col 3: max |M3|
-%     col 4: max |V2|
-%     col 5: max |V3|
-%     col 6: story index (1 = bottom)
-%     col 7: x_idx (column line position in X, 1 = leftmost)
-%     col 8: y_idx (column line position in Y, 1 = frontmost)
-%
-%   See also: ExtractDesignForcesModelSAP2000, SAP2000_ForceExtractor_GUI
+%   Axial/M2/M3 are taken directly from colForces.*(:,1). For each
+%   (line, story, combo, pos) that has a value in the file, the
+%   corresponding slot in loadConditions is filled; slots with no
+%   data remain 0.
 
-    %% ---- 1. Load extracted data ----
-    S = load(nameDataFileFromSAPModel);
-    if ~isfield(S, 'colData') || isempty(S.colData)
-        error('File "%s" does not contain a valid ''colData'' array.', ...
-              nameDataFileFromSAPModel);
+    %% ---- 1. Load data ----
+    [~,~,ext] = fileparts(nameDataFileFromSAPModel);
+    if ~strcmpi(ext, '.mat')
+        error('ProcessDesignForcesMSColumns reads only the .mat file.');
     end
-    colData = S.colData;
+    S = load(nameDataFileFromSAPModel);
+    if ~isfield(S,'colForces') || isempty(S.colForces)
+        error('File has no colForces.');
+    end
     colForces = S.colForces;
 
-    ncolumnElem = size(colData, 1);
+    A  = colForces.Axial;
+    M2 = colForces.M2;
+    M3 = colForces.M3;
+    nRows = size(A,1);
+    assert(nRows > 0, 'colForces.Axial is empty.');
+    assert(size(A,2) == 7, 'Expected colForces.Axial to have 7 columns.');
+    assert(size(M2,1) == nRows && size(M3,1) == nRows, ...
+        'Axial/M2/M3 row counts differ.');
 
-    %% ---- 2. Identify unique column lines (x_idx, y_idx pairs) ----
-    % Each row of colData has a pair (x_idx, y_idx). Lines are the unique
-    % combinations of the two, ignoring story (that's what makes it a
-    % "line" rather than a "column element").
-    xyPairs     = colData(:, 7:8);
-    [uniqueXY, ~, groupID] = unique(xyPairs, 'rows', 'stable');
-    ncolumnLines = size(uniqueXY, 1);
+    %% ---- 2. Grid of stories, lines, combos ----
+    storyIdx = A(:,2);
+    xIdx     = A(:,3);
+    yIdx     = A(:,4);
+    posIdx   = A(:,6);
+    comboIdx = A(:,7);
 
-    %% ---- 3. Build the grouping cell array ----
-    columnLinesGrouping = cell(1, ncolumnLines);
-    AxialMSCol = cell(1, ncolumnLines);
-    MxMSCol = cell(1, ncolumnLines);
-    MyMSCol = cell(1, ncolumnLines);
-    VxMSCol = cell(1, ncolumnLines);
-    VyMSCol = cell(1, ncolumnLines);
-    for iLine = 1:ncolumnLines
-        % Row indices in colData belonging to this line
-        idx = find(groupID == iLine);
+    stories  = unique(storyIdx);
+    nStories = numel(stories);
 
-        % Sort by story (column 6), ascending = bottom -> top
-        [~, order] = sort(colData(idx, 6), 'ascend');
-        idx = idx(order);
+    xyPairs = [xIdx, yIdx];
+    [uniqueXY, ~, lineOfRow] = unique(xyPairs, 'rows', 'stable');
+    nLines  = size(uniqueXY, 1);
 
-        columnLinesGrouping{iLine} = idx(:);   % column vector
-        AxialMSCol{iLine} = colForces.Axial(idx, 1);
-        MxMSCol{iLine} = colForces.M2(idx, 1);
-        MyMSCol{iLine} = colForces.M3(idx, 1);
-        VxMSCol{iLine} = colForces.V2(idx, 1);
-        VyMSCol{iLine} = colForces.V3(idx, 1);
+    combos  = unique(comboIdx);
+    nCombos = numel(combos);
+
+    %% ---- 3. Allocate tensor (nLoads = nCombos * 2) ----
+    nLoads = nCombos * 2;
+    loadConditions = zeros(nLoads, 4, nStories, nLines);
+    columnLinesGrouping = cell(1, nLines);
+
+    %% ---- 4. Build the tensor ----
+    for iLine = 1:nLines
+        rowsLine = find(lineOfRow == iLine);
+        [~, ord] = sortrows([storyIdx(rowsLine), posIdx(rowsLine), comboIdx(rowsLine)]);
+        columnLinesGrouping{iLine} = rowsLine(ord);
+
+        for s = 1:nStories
+            iStory = stories(s);
+            for ic = 1:nCombos
+                iCombo = combos(ic);
+                for pos = 1:2
+                    iLoad = (ic - 1) * 2 + pos;
+                    mask = (lineOfRow == iLine) & ...
+                           (storyIdx == iStory) & ...
+                           (posIdx   == pos)    & ...
+                           (comboIdx == iCombo);
+                    if ~any(mask), continue; end
+                    loadConditions(iLoad, 1, s, iLine) = iLoad;
+                    loadConditions(iLoad, 2, s, iLine) = A(mask, 1);
+                    loadConditions(iLoad, 3, s, iLine) = abs(M2(mask, 1));
+                    loadConditions(iLoad, 4, s, iLine) = abs(M3(mask, 1));
+                end
+            end
+        end
     end
 
-    %% ---- 4. Optional diagnostic ----
+    %% ---- 5. Diagnostics ----
     fprintf('ProcessDesignForcesMSColumns:\n');
-    fprintf('  Elements        : %d\n', ncolumnElem);
-    fprintf('  Column lines    : %d\n', ncolumnLines);
-    fprintf('  Stories (max)   : %d\n', max(colData(:, 6)));
-    fprintf('  Distinct x_idx  : %d\n', max(colData(:, 7)));
-    fprintf('  Distinct y_idx  : %d\n', max(colData(:, 8)));
+    fprintf('  colForces.Axial rows : %d\n', nRows);
+    fprintf('  Column lines         : %d\n', nLines);
+    fprintf('  Stories              : %d\n', nStories);
+    fprintf('  Combos in file       : %d\n', nCombos);
+    fprintf('  Loads (nCombos*2)    : %d\n', nLoads);
+    fprintf('  Tensor size          : %s\n', mat2str(size(loadConditions)));
+    fprintf('  load_i = (ic-1)*2 + pos  (1=bot, 2=top per combo)\n');
+    fprintf('  Dim-2 layout         : [load_i, Axial, M2, M3]\n');
 end

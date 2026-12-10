@@ -1,7 +1,6 @@
 function [colForces,wallForces,colData,wallData]=ExtractDesignForcesModelSAP2000...
     (ProgramPath, APIDLL_Path, Model_Path, Name_combo, Names_columns,...
-     Names_walls, H_stories, modelOpen, minXsepWalls, minYsepWalls,...
-     minXsepColumns, minYsepColumns)
+     Names_walls, H_stories, modelOpen, minXsepWalls, minYsepWalls)
 %
 % Inputs:
 %   ProgramPath   - Full path to SAP2000.exe
@@ -29,6 +28,8 @@ function [colForces,wallForces,colData,wallData]=ExtractDesignForcesModelSAP2000
 % Copyright (c)  School of Engineering.
 %                HKUST
 %--------------------------------------------------------------------
+    TOL_XY = 1e-6;   % [m] exact-match tolerance for column (X,Y)
+    
     n_stories = length(H_stories); % per-story heights
     Z_stories = cumsum(H_stories);
     
@@ -42,8 +43,6 @@ function [colForces,wallForces,colData,wallData]=ExtractDesignForcesModelSAP2000
         'F11', [], 'F22', [], 'M11', [], 'M22', [], ...
         'Units', struct(), ...
         'Geometry', {{}});
-
-    % ... (default modelOpen logic unchanged)
 
     %% Determine application type and version
     SM.App('sap');
@@ -181,8 +180,8 @@ function [colForces,wallForces,colData,wallData]=ExtractDesignForcesModelSAP2000
             end
 
             % ---- 2. Quantize the in-plan location ----
-            x_r = round(col_geom.Centroid(1) / minXsepColumns);
-            y_r = round(col_geom.Centroid(2) / minYsepColumns);
+            x_r = round(col_geom.Centroid(1) / TOL_XY);
+            y_r = round(col_geom.Centroid(2) / TOL_XY);
 
             key_str  = sprintf('%d|%d', x_r, y_r);
             key_data = {x_r, y_r};

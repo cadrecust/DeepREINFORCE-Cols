@@ -170,8 +170,8 @@ H.edCols = addNarrowRow(yLeft, colLeftX, 90, colLeftX+95, colLeftW-95, ...
 yLeft = yLeft - rowH - pad;
 
 H.edWalls = addNarrowRow(yLeft, colLeftX, 90, colLeftX+95, colLeftW-95, ...
-    'Walls:', 'WALL_300', ...
-    'Area section property names assigned to walls');
+    'Walls:', '', ...
+    'Area section property names assigned to walls (leave empty to skip wall extraction)');
 yLeft = yLeft - rowH - pad;
 
 H.edBeams = addNarrowRow(yLeft, colLeftX, 90, colLeftX+95, colLeftW-95, ...
@@ -193,16 +193,6 @@ yRight = yRight - rowH - pad;
 H.edMinYWalls = addNarrowRow(yRight, colRightX, 200, colRightX+205, 140, ...
     'Min Y separation - Walls:', '1500', ...
     'Tolerance to distinguish distinct wall planes in Y');
-yRight = yRight - rowH - pad;
-
-H.edMinXCols  = addNarrowRow(yRight, colRightX, 200, colRightX+205, 140, ...
-    'Min X separation - Columns:', '100', ...
-    'Tolerance to distinguish distinct column lines in X');
-yRight = yRight - rowH - pad;
-
-H.edMinYCols  = addNarrowRow(yRight, colRightX, 200, colRightX+205, 140, ...
-    'Min Y separation - Columns:', '100', ...
-    'Tolerance to distinguish distinct column lines in Y');
 yRight = yRight - rowH - pad;
 
 y = min(yLeft, yRight);
@@ -383,15 +373,15 @@ uicontrol(hFig,'Style','pushbutton', ...
                          'Invalid input');
                 set(H.btnRun,'Enable','on'); return;
             end
+            % ---- column separations: NO LONGER USED ----
+            % (removed: minXsepCols, minYsepCols)
 
             minXsepWalls = str2double(get(H.edMinXWalls,'String'));
             minYsepWalls = str2double(get(H.edMinYWalls,'String'));
-            minXsepCols  = str2double(get(H.edMinXCols ,'String'));
-            minYsepCols  = str2double(get(H.edMinYCols ,'String'));
 
-            if any(isnan([minXsepWalls minYsepWalls minXsepCols minYsepCols])) ...
-                    || any([minXsepWalls minYsepWalls minXsepCols minYsepCols] <= 0)
-                errordlg('Minimum separations must be positive numbers.', ...
+            if any(isnan([minXsepWalls minYsepWalls])) ...
+                    || any([minXsepWalls minYsepWalls] <= 0)
+                errordlg('Wall minimum separations must be positive numbers.', ...
                          'Invalid input');
                 set(H.btnRun,'Enable','on'); return;
             end
@@ -441,11 +431,11 @@ uicontrol(hFig,'Style','pushbutton', ...
             logMsg('Calling ExtractDesignForcesModelSAP2000 ...');
             t0 = tic;
             [colForces, wallForces, colData, wallData] = ...
-                ExtractDesignForcesModelSAP2000( ...
+                ExtractDesignForcesModelSAP2000_v2( ...
                     ProgramPath, APIDLL_Path, Model_Path, ...
                     Name_combo, Names_columns, Names_walls, ...
                     H_stories, modelOpen, ...
-                    minXsepWalls, minYsepWalls, minXsepCols, minYsepCols);
+                    minXsepWalls, minYsepWalls);
             tElapsed = toc(t0);
             logMsg(sprintf('Extraction finished in %.1f s.', tElapsed));
 
@@ -519,14 +509,17 @@ function writeCSV(OutFile, colForces, wallForces)
     fprintf(fid, '# Generated: %s\n\n', datestr(now));
 
     fprintf(fid, '## COLUMN FORCES\n');
-    fprintf(fid, 'Field,MaxAbsValue,StoryIdx,Xidx,Yidx,FrameNum\n');
+    % pos: 1 = bottom, 2 = top (for Axial, M2, M3); 0 = max-abs only (for V2, V3)
+    fprintf(fid, 'Field,Value,StoryIdx,Xidx,Yidx,FrameNum,Pos,ComboIdx\n');
+    
     fields = {'Axial','M2','M3','V2','V3'};
     for f = 1:numel(fields)
         fn = fields{f};
         M = colForces.(fn);
         for k = 1:size(M,1)
-            fprintf(fid, '%s,%.6g,%.0f,%.0f,%.0f,%.0f\n', ...
-                fn, M(k,1), M(k,2), M(k,3), M(k,4), M(k,5));
+                
+            fprintf(fid, '%s,%.6g,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f\n', ...
+                fn, M(k,1), M(k,2), M(k,3), M(k,4), M(k,5), M(k,6), M(k,7));
         end
     end
 
@@ -559,14 +552,18 @@ function writeTXT(OutFile, colForces, wallForces, Name_combo, Model_Path, H_stor
     fprintf(fid, '============================================================\n\n');
 
     fprintf(fid, '--- COLUMN FORCES ---\n');
-    fprintf(fid, 'Format: [max_abs_value, story_idx, x_idx, y_idx, frame_num]\n\n');
+    fprintf(fid, 'Format: [value, story_idx, x_idx, y_idx, frame_num, pos, combo_idx]\n');
+    
+    fprintf(fid, '  pos = 1 (bottom) / 2 (top) for Axial, M2, M3\n');
+    fprintf(fid, '  pos = 0 (max-abs only)      for V2, V3\n\n');
     fields = {'Axial','M2','M3','V2','V3'};
+    
     for f = 1:numel(fields)
         fn = fields{f};
         M = colForces.(fn);
         fprintf(fid, '%s:\n', fn);
         for k = 1:size(M,1)
-            fprintf(fid, '  [%12.4f, %3.0f, %3.0f, %3.0f, %6.0f]\n', M(k,:));
+            fprintf(fid, '  [%12.4f, %3.0f, %3.0f, %3.0f, %6.0f, %3.0f, %3.0f]\n', M(k,:));
         end
         fprintf(fid, '\n');
     end
@@ -584,6 +581,7 @@ function writeTXT(OutFile, colForces, wallForces, Name_combo, Model_Path, H_stor
         fprintf(fid, '\n');
     end
 end
+
 function v = parseStoryHeights(str)
 % parseStoryHeights  Parse a story-height string into a numeric row vector.
 %

@@ -34,8 +34,8 @@ leftPanel = uipanel(mainGrid, 'Title', 'Design Inputs & Preferences', ...
 leftPanel.Layout.Row = 1;
 leftPanel.Layout.Column = 1;
 
-leftGrid = uigridlayout(leftPanel, [28 2]);
-leftGrid.RowHeight = repmat({22}, 1, 28);
+leftGrid = uigridlayout(leftPanel, [34 2]);
+leftGrid.RowHeight = repmat({22}, 1, 34);
 leftGrid.ColumnWidth = {160, '1x'};
 leftGrid.Padding = [8 8 8 8];
 leftGrid.RowSpacing = 4;
@@ -87,6 +87,34 @@ uilabel(leftGrid, 'Text', '');
 diam3 = uieditfield(leftGrid, 'numeric', 'Value', 20, 'Enable', 'off', ...
     'Tooltip', 'Left/Right diameter');
 diam3.Layout.Row = row; diam3.Layout.Column = 2;
+row = row + 1;
+
+% ========== Force Source Preference ==========
+uilabel(leftGrid, 'Text', '--- Force Source ---', 'FontWeight', 'bold');
+uilabel(leftGrid, 'Text', '');
+row = row + 1;
+
+uilabel(leftGrid, 'Text', 'Extract from SAP2000?');
+forceSourceDD = uidropdown(leftGrid, ...
+    'Items', {'No (use existing .mat)', 'Yes (extract from model)'}, ...
+    'Value', 'No (use existing .mat)', ...
+    'Tooltip', 'Choose whether to extract design forces from a SAP2000 model or use a previously saved .mat file', ...
+    'ValueChangedFcn', @(src,evt) updateForceSourceVisibility(src, fig));
+forceSourceDD.Layout.Row = row; forceSourceDD.Layout.Column = 2;
+row = row + 1;
+
+uilabel(leftGrid, 'Text', 'Forces .mat file:');
+matFileField = uieditfield(leftGrid, 'text', ...
+    'Value', 'DesignForcesResultsColumns.mat', ...
+    'Tooltip', 'Path to the .mat file containing colForces and colData (from SAP2000_ForceExtractor_GUI)');
+matFileField.Layout.Row = row; matFileField.Layout.Column = 2;
+row = row + 1;
+
+% Browse button for .mat (placed in next row spanning or as separate)
+uilabel(leftGrid, 'Text', '');
+browseMatBtn = uibutton(leftGrid, 'Text', 'Browse...', ...
+    'ButtonPushedFcn', @(src,evt) browseMatFile(fig));
+browseMatBtn.Layout.Row = row; browseMatBtn.Layout.Column = 2;
 row = row + 1;
 
 % Separator
@@ -198,6 +226,9 @@ handles.ndiamDD = ndiamDD;
 handles.diam1 = diam1;
 handles.diam2 = diam2;
 handles.diam3 = diam3;
+handles.forceSourceDD = forceSourceDD;
+handles.matFileField = matFileField;
+handles.browseMatBtn = browseMatBtn;
 handles.bField = bField;
 handles.hField = hField;
 handles.HColField = HColField;
@@ -302,6 +333,7 @@ fig.UserData = handles;
 
 % Initial visibility update
 updateCaseVisibility(caseDD, fig);
+updateForceSourceVisibility(forceSourceDD, fig);
 
 % Show an example detailing plot on startup
 plotRebarDetailing(axDetail, 400, 600, 50, 50, [20 25 20], [4 3 2], []);
@@ -324,6 +356,31 @@ handles.diam3.Enable = isCase3;
 if isCase2
     handles.ndiamDD.Tooltip = 'Currently only NDiam=2 is fully implemented';
 end
+end
+
+%% Callback: Update visibility based on force source preference
+function updateForceSourceVisibility(src, fig)
+handles = fig.UserData;
+isUseMat = contains(src.Value, 'No');
+
+handles.matFileField.Enable = isUseMat;
+handles.browseMatBtn.Enable = isUseMat;
+
+if isUseMat
+    handles.matFileField.Tooltip = 'Path to the .mat file with extracted forces (colForces, colData)';
+else
+    handles.matFileField.Tooltip = 'Disabled: forces will be extracted from SAP2000 model';
+end
+end
+
+%% Callback: Browse for .mat file
+function browseMatFile(fig)
+handles = fig.UserData;
+[file, path] = uigetfile('*.mat', 'Select design forces .mat file', handles.matFileField.Value);
+if isequal(file, 0)
+    return;  % user cancelled
+end
+handles.matFileField.Value = fullfile(path, file);
 end
 
 %% Callback: Run the design
@@ -388,18 +445,32 @@ try
     % Available rebars (default from scripts)
     rebarAvailable = [5 16; 6 20; 7 25; 8 32; 9 40];
     
+    % Force source preference
+    forceSource = handles.forceSourceDD.Value;
+    useExistingMat = contains(forceSource, 'No');
+    matFilePath = handles.matFileField.Value;
+    
     % Placeholder for model prediction (user must implement or have on path)
     % Example: AoTBLRCols = predictXXX(...);
     % For now, show a message and prepare call structure
+    forceMsg = 'Force source: ';
+    if useExistingMat
+        forceMsg = [forceMsg sprintf('Existing .mat file (%s)', matFilePath)];
+    else
+        forceMsg = [forceMsg 'Will extract from SAP2000 model (SAP2000_ForceExtractor_GUI to be called)'];
+    end
+    
     resultsArea.Value = {'Collecting parameters...', ...
         sprintf('Model: %s | Case: %d', model, design_case), ...
+        forceMsg, ...
         sprintf('Section: %.0f x %.0f mm | fcu=%.1f MPa | fy=%.0f MPa', b, h, fcu, fy), ...
         sprintf('Pu = %.1f kN | Mux = %.1f kNm | Muy = %.1f kNm', Pu/10, Mux/1e6, Muy/1e6), ...
         '', ...
         'NOTE: This GUI prepares the inputs. To complete:', ...
-        '1. Call the appropriate predict function for the selected model', ...
+        '1. Load / process design forces (via ProcessDesignForcesMSColumns if using .mat)', ...
+        '2. Call the appropriate predict function for the selected model', ...
         '   (predictMLP_2Out, predictTE_2Out, or predictHAN1)', ...
-        '2. Then call the corresponding SAOpt* or SADesign* function', ...
+        '3. Then call the corresponding SAOpt* or SADesign* function', ...
         '   based on the design case.', ...
         '', ...
         'Example call structure for Case 1 (MLP):', ...
@@ -531,7 +602,7 @@ xlim(ax, [-0.05*b, 1.05*b]);
 ylim(ax, [-0.05*h, 1.05*h]);
 axis(ax, 'equal');
 grid(ax, 'on');
-title(ax, sprintf('Optimum Detailing  |  As ≈ %.0f mm²', ...
+title(ax, sprintf('Optimum Detailing  |  As ? %.0f mm�', ...
     pi/4*(Nc*dc^2 + 2*Ntb*dtb^2 + 2*Nlr*dlr^2)));
 hold(ax, 'off');
 end
