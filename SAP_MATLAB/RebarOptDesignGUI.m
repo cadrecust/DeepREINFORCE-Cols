@@ -17,7 +17,7 @@ function RebarOptDesignGUI
 
 % Create the main figure
 fig = uifigure('Name', 'Rebar Optimization Design for RC Columns', ...
-    'Position', [100 50 1100 750], ...
+    'Position', [100 30 1100 900], ...
     'Scrollable', 'on', ...
     'Resize', 'on');
 
@@ -30,9 +30,16 @@ mainGrid.ColumnSpacing = 15;
 
 % ========== LEFT PANEL: Inputs ==========
 leftPanel = uipanel(mainGrid, 'Title', 'Design Inputs & Preferences', ...
-    'FontWeight', 'bold', 'FontSize', 12);
+    'FontWeight', 'bold', 'FontSize', 12, ...
+    'Scrollable', 'on');                  % <-- ADD THIS
+leftGrid = uigridlayout(leftPanel, [40 2]);   % <-- 40, not 34
+leftGrid.RowHeight = repmat({22}, 1, 40);
+
 leftPanel.Layout.Row = 1;
 leftPanel.Layout.Column = 1;
+
+leftGrid = uigridlayout(leftPanel, [40,2]);
+leftGrid.RowHeight = repmat({22}, 1, 40);   % generous
 
 leftGrid = uigridlayout(leftPanel, [34 2]);
 leftGrid.RowHeight = repmat({22}, 1, 34);
@@ -46,30 +53,24 @@ row = 1;
 % Model selection
 uilabel(leftGrid, 'Text', 'AI Model / Agent:', 'FontWeight', 'bold');
 modelDD = uidropdown(leftGrid, ...
-    'Items', {'MLP', 'TE', 'HAN', 'PPO (coming soon)', 'SAC (coming soon)'}, ...
-    'Value', 'MLP', ...
-    'Tooltip', 'Select the surrogate model or agent');
+    'Items', {'PSO', 'SAC agent', 'GNN (HAN)'}, ...
+    'Value', 'PSO', ...
+    'Tooltip', 'Select the optimizer');
 modelDD.Layout.Row = row; modelDD.Layout.Column = 2;
 row = row + 1;
 
 % Design case
 uilabel(leftGrid, 'Text', 'Design Preference Case:', 'FontWeight', 'bold');
 caseDD = uidropdown(leftGrid, ...
-    'Items', {'1: Minimum As (no preference)', ...
+    'Items', {'0: Minimum As (no preference)', ...
+              '1: Diameter heterogeneity (NDiam)', ...
               '2: Diameter heterogeneity (NDiam)', ...
               '3: Specified diameter combination'}, ...
-    'Value', '1: Minimum As (no preference)', ...
+    'Value', '0: Minimum As (no preference)', ...
     'ValueChangedFcn', @(src,evt) updateCaseVisibility(src, fig));
-caseDD.Layout.Row = row; caseDD.Layout.Column = 2;
-row = row + 1;
 
-% NDiam for case 2
-uilabel(leftGrid, 'Text', 'NDiam (Case 2):');
-ndiamDD = uidropdown(leftGrid, ...
-    'Items', {'2 (currently supported)', '1 (future)', '3 (future)'}, ...
-    'Value', '2 (currently supported)', ...
-    'Enable', 'off');
-ndiamDD.Layout.Row = row; ndiamDD.Layout.Column = 2;
+
+caseDD.Layout.Row = row; caseDD.Layout.Column = 2;
 row = row + 1;
 
 % Diameters for case 3
@@ -222,7 +223,6 @@ row = row + 1;
 handles = struct();
 handles.modelDD = modelDD;
 handles.caseDD = caseDD;
-handles.ndiamDD = ndiamDD;
 handles.diam1 = diam1;
 handles.diam2 = diam2;
 handles.diam3 = diam3;
@@ -258,8 +258,8 @@ tabGroup = uitabgroup(rightGrid);
 
 % Construction tab
 constTab = uitab(tabGroup, 'Title', 'Construction Parameters');
-constGrid = uigridlayout(constTab, [12 2]);
-constGrid.RowHeight = repmat({25}, 1, 12);
+constGrid = uigridlayout(constTab, [14 2]);
+constGrid.RowHeight = repmat({25}, 1, 14);
 constGrid.ColumnWidth = {180, '1x'};
 constGrid.Padding = [10 10 10 10];
 
@@ -269,6 +269,9 @@ uilabel(constGrid, 'Text', 'uclinks:', 'HorizontalAlignment', 'right');
 uclinks = uieditfield(constGrid, 'numeric', 'Value', 5);
 uilabel(constGrid, 'Text', 'ucrebar:', 'HorizontalAlignment', 'right');
 ucrebar = uieditfield(constGrid, 'numeric', 'Value', 6);
+uilabel(constGrid, 'Text', 'ucManGroupSort:', 'HorizontalAlignment', 'right');
+ucManGroupSort = uieditfield(constGrid, 'numeric', 'Value', 2930+1197);
+
 uilabel(constGrid, 'Text', 'quantwire:', 'HorizontalAlignment', 'right');
 quantwire = uieditfield(constGrid, 'numeric', 'Value', 0.05);
 uilabel(constGrid, 'Text', 'quantlinks:', 'HorizontalAlignment', 'right');
@@ -277,6 +280,7 @@ uilabel(constGrid, 'Text', 'ucLorry:', 'HorizontalAlignment', 'right');
 ucLorry = uieditfield(constGrid, 'numeric', 'Value', 880);
 uilabel(constGrid, 'Text', 'quantLorry:', 'HorizontalAlignment', 'right');
 quantLorry = uieditfield(constGrid, 'numeric', 'Value', 0.001);
+
 uilabel(constGrid, 'Text', 'ucManCutBend:', 'HorizontalAlignment', 'right');
 ucManCutBend = uieditfield(constGrid, 'numeric', 'Value', 1945);
 uilabel(constGrid, 'Text', 'perfManCutBend:', 'HorizontalAlignment', 'right');
@@ -285,6 +289,9 @@ uilabel(constGrid, 'Text', 'ucManTyeAssem:', 'HorizontalAlignment', 'right');
 ucManTyeAssem = uieditfield(constGrid, 'numeric', 'Value', 2091);
 uilabel(constGrid, 'Text', 'perfManTyeAssem:', 'HorizontalAlignment', 'right');
 perfManTyeAssem = uieditfield(constGrid, 'numeric', 'Value', 1/200);
+uilabel(constGrid, 'Text', 'perfManGroupSort:', 'HorizontalAlignment', 'right');
+perfManGroupSort = uieditfield(constGrid, 'numeric', 'Value', 1/2000);
+
 uilabel(constGrid, 'Text', 'ws (steel density):', 'HorizontalAlignment', 'right');
 wsField = uieditfield(constGrid, 'numeric', 'Value', 7.85e6);
 
@@ -301,6 +308,9 @@ handles.perfManCutBend = perfManCutBend;
 handles.ucManTyeAssem = ucManTyeAssem;
 handles.perfManTyeAssem = perfManTyeAssem;
 handles.wsField = wsField;
+handles.ucManGroupSort  = ucManGroupSort;
+handles.perfManGroupSort = perfManGroupSort;
+
 fig.UserData = handles;
 
 % Results tab
@@ -341,21 +351,18 @@ plotRebarDetailing(axDetail, 400, 600, 50, 50, [20 25 20], [4 3 2], []);
 end
 
 %% Callback: Update visibility based on design case
+
 function updateCaseVisibility(src, fig)
 handles = fig.UserData;
 caseStr = src.Value;
 
-isCase2 = contains(caseStr, '2:');
 isCase3 = contains(caseStr, '3:');
 
-handles.ndiamDD.Enable = isCase2;
+% User-specified diameters only for case 3
 handles.diam1.Enable = isCase3;
 handles.diam2.Enable = isCase3;
 handles.diam3.Enable = isCase3;
 
-if isCase2
-    handles.ndiamDD.Tooltip = 'Currently only NDiam=2 is fully implemented';
-end
 end
 
 %% Callback: Update visibility based on force source preference
@@ -388,128 +395,206 @@ function runDesign(fig)
 handles = fig.UserData;
 resultsArea = handles.resultsArea;
 
-% Disable button during run
+resultsArea.Value = {'Running ...'};
 drawnow;
 
 try
-    % Collect inputs
-    model = handles.modelDD.Value;
-    if contains(model, 'coming soon')
-        uialert(fig, 'This agent is not yet implemented. Please select MLP, TE, or HAN.', 'Not Available');
+    %% ---- 1. Collect geometry / material / rebar inputs ----
+    b      = handles.bField.Value;
+    h      = handles.hField.Value;
+    HCol   = handles.HColField.Value;
+    Ccx    = handles.CcxField.Value;
+    Ccy    = handles.CcyField.Value;
+    fcu    = handles.fcuField.Value;
+    fy     = handles.fyField.Value;
+    pmin   = handles.pminField.Value;
+    pmax   = handles.pmaxField.Value;
+    ws     = handles.wsField.Value;
+
+    % Per-story arrays. For now, replicate the scalar over all stories.
+    % TODO: expose per-story b/h/fcu/HCol in the GUI later.
+    nStories = 3;  % default; can infer from the .mat file below
+    bVec   = repmat(b,    1, nStories);
+    hVec   = repmat(h,    1, nStories);
+    fcuVec = repmat(fcu,  1, nStories);
+    HVec   = repmat(HCol, 1, nStories);
+
+    %% ---- 2. Rebar catalogue ----
+    rebarAvailable = [1 6;
+                      2 8;
+                      3 10;
+                      4 12;
+                      5 16;
+                      6 20;
+                      7 25;
+                      8 32;
+                      9 40];
+
+    %% ---- 3. Construction factors (same as ProcessDesignForces_MSColumns) ----
+    ucfactors = buildConstructionFactors(handles);
+
+    %% ---- 4. Load .mat and assemble the per-group tensor ----
+    matPath = handles.matFileField.Value;
+    if ~exist(matPath, 'file')
+        uialert(fig, sprintf('Forces file not found:\n%s', matPath), ...
+                'File not found');
+        resultsArea.Value = {'ERROR: forces .mat file not found.'};
         return;
     end
-    
+
+    [groupings, tensors] = ProcessDesignForcesByGroup({matPath});
+
+    nGroups = numel(tensors);
+
+    %% ---- 5. Loop over column groups ----
+    engineName = handles.modelDD.Value;
+    engineKey  = lower(strtrim(engineName));
     caseStr = handles.caseDD.Value;
-    if contains(caseStr, '1:')
-        design_case = 1;
+    if     contains(caseStr, '0:')
+        NDbPreferences = 0;        % Minimum As, no diameter preference
+    elseif contains(caseStr, '1:')
+        NDbPreferences = 1;        % Diameter heterogeneity, ==1 distinct diam
     elseif contains(caseStr, '2:')
-        design_case = 2;
+        NDbPreferences = 2;        % Diameter heterogeneity, <=2 distinct diam
+    elseif contains(caseStr, '3:')
+        NDbPreferences = [];       % Specified diameter combination ? handled separately
     else
-        design_case = 3;
+        error('Unknown design preference case: "%s"', caseStr);
     end
-    
-    b = handles.bField.Value;
-    h = handles.hField.Value;
-    HCol = handles.HColField.Value;
-    Ccx = handles.CcxField.Value;
-    Ccy = handles.CcyField.Value;
-    fcu = handles.fcuField.Value;
-    fy = handles.fyField.Value;
-    poc100 = handles.pocField.Value;
-    ex = handles.exField.Value;
-    ey = handles.eyField.Value;
-    pmin = handles.pminField.Value;
-    pmax = handles.pmaxField.Value;
-    ws = handles.wsField.Value;
-    
-    % Compute loads (consistent with scripts)
-    Pu = -poc100/100 * 0.45 * b * h * fcu;
-    Mux = abs(Pu * ex);
-    Muy = abs(Pu * ey);
-    loadConditions = [1, Pu, Mux, Muy];
-    
-    % Construction factors (matching the scripts)
-    ucfactors = zeros(1,11);
-    ucfactors(1) = handles.ucwire.Value;
-    ucfactors(2) = handles.uclinks.Value;
-    ucfactors(3) = handles.ucrebar.Value;
-    ucfactors(7) = handles.quantwire.Value;
-    ucfactors(8) = handles.quantlinks.Value;
-    ucfactors(4) = handles.ucManCutBend.Value;
-    ucfactors(6) = handles.ucLorry.Value;
-    ucfactors(9) = handles.quantLorry.Value;
-    ucfactors(10) = handles.perfManCutBend.Value;
-    ucfactors(5) = handles.ucManTyeAssem.Value;
-    ucfactors(11) = handles.perfManTyeAssem.Value;
-    
-    % Available rebars (default from scripts)
-    rebarAvailable = [5 16; 6 20; 7 25; 8 32; 9 40];
-    
-    % Force source preference
-    forceSource = handles.forceSourceDD.Value;
-    useExistingMat = contains(forceSource, 'No');
-    matFilePath = handles.matFileField.Value;
-    
-    % Placeholder for model prediction (user must implement or have on path)
-    % Example: AoTBLRCols = predictXXX(...);
-    % For now, show a message and prepare call structure
-    forceMsg = 'Force source: ';
-    if useExistingMat
-        forceMsg = [forceMsg sprintf('Existing .mat file (%s)', matFilePath)];
-    else
-        forceMsg = [forceMsg 'Will extract from SAP2000 model (SAP2000_ForceExtractor_GUI to be called)'];
+    if isempty(NDbPreferences)
+        uialert(fig, ['Case 3 (user-specified diameter combination) ' ...
+                      'is not yet wired to the optimizer. ' ...
+                      'Falling back to case 2 (<=2 diam).'], ...
+                'Case 3 not yet implemented');
+        NDbPreferences = 2;
     end
-    
-    resultsArea.Value = {'Collecting parameters...', ...
-        sprintf('Model: %s | Case: %d', model, design_case), ...
-        forceMsg, ...
-        sprintf('Section: %.0f x %.0f mm | fcu=%.1f MPa | fy=%.0f MPa', b, h, fcu, fy), ...
-        sprintf('Pu = %.1f kN | Mux = %.1f kNm | Muy = %.1f kNm', Pu/10, Mux/1e6, Muy/1e6), ...
-        '', ...
-        'NOTE: This GUI prepares the inputs. To complete:', ...
-        '1. Load / process design forces (via ProcessDesignForcesMSColumns if using .mat)', ...
-        '2. Call the appropriate predict function for the selected model', ...
-        '   (predictMLP_2Out, predictTE_2Out, or predictHAN1)', ...
-        '3. Then call the corresponding SAOpt* or SADesign* function', ...
-        '   based on the design case.', ...
-        '', ...
-        'Example call structure for Case 1 (MLP):', ...
-        '[bestAs, WeightCol, Diam3, Nb3Cols, ...] = SAOptMLColRCSym3DiamElmLS(...)', ...
-        '', ...
-        'Please integrate your existing function calls here.', ...
-        'See the original ConstraintViolationCount_*.m scripts for exact signatures.'};
-    
-    % TODO: Insert actual prediction + optimization calls here once paths are set.
-    % Example skeleton (uncomment and adapt):
-    %
-    % DATASIZE = 'N_10000';
-    % MODELS_DIR = '... your path ...';
-    % if strcmp(model,'MLP')
-    %     mlpDir = fullfile(MODELS_DIR, 'MLP_2Out');
-    %     Ao = predictMLP_2Out([b h fcu poc100 ...], DATASIZE, mlpDir);
-    %     optFunc = @SAOptMLColRCSym3DiamElmLS;  % or 2Diam based on case
-    % elseif strcmp(model,'TE')
-    %     ...
-    % end
-    %
-    % t1 = datetime;
-    % [bestAs, WeightCol, Diam3, Nb3Cols, bestCS, bestCostRebar, ...
-    %  sepRebarXY, bestcxy, bestMr, bestEff, bestDiagram, bestDistrRebar, ...
-    %  bestlistDiamRebar, isfeasible] = optFunc(b,h,HCol,fcu,Ccx,Ccy,fy,...
-    %  rebarAvailable, loadConditions, pmin, pmax, ws, ucfactors, Ao, 0, 1);
-    % t2 = datetime;
-    %
-    % Then display results in resultsArea.
-    
-    uialert(fig, 'Inputs collected successfully. Integrate the prediction and optimization function calls in the runDesign callback to complete the workflow.', ...
-        'Next Step', 'Icon', 'info');
-    
-    % Example call to the detailing plot (replace with real results later)
-    % plotRebarDetailing(handles.axDetail, b, h, Ccx, Ccy, Diam3, Nb3Cols, bestDistrRebar);
-    
+    allResults = cell(1, nGroups);
+    summaryLines = {sprintf('Engine: %s  |  Groups: %d', engineName, nGroups), ''};
+
+    for g = 1:nGroups
+        % --- Stack (nLoads, 4, nStories, nLines) ? (nLoads*nLines, 4, nStories) ---
+        L = tensors{g};
+        [nL, ~, nS, nLn] = size(L);
+        nStories_g = nS;
+
+        Lstacked = zeros(nL*nLn, 4, nS);
+        for k = 1:nLn
+            Lstacked((k-1)*nL + (1:nL), :, :) = L(:,:,:,k);
+        end
+
+        % --- Build per-story geometry vectors matching nStories_g ---
+        b_g   = bVec(1:min(end,nStories_g));
+        h_g   = hVec(1:min(end,nStories_g));
+        fcu_g = fcuVec(1:min(end,nStories_g));
+        H_g   = HVec(1:min(end,nStories_g));
+        if numel(b_g) < nStories_g
+            b_g   = repmat(b_g(1),   1, nStories_g);
+            h_g   = repmat(h_g(1),   1, nStories_g);
+            fcu_g = repmat(fcu_g(1), 1, nStories_g);
+            H_g   = repmat(H_g(1),   1, nStories_g);
+        end
+
+        % --- Common plotting / figure settings ---
+        nfigs = [2, 3, 4];
+
+        % --- Dispatch ---
+        fprintf('\n===== GROUP %d / %d =====\n', g, nGroups);
+        fprintf('  nLoads=%d  nStories=%d  nLines=%d\n', nL, nS, nLn);
+
+        switch engineKey
+            case 'pso'
+                % PSO signature: (b, h, fcu, Ccx, Ccy, fy, rebarAvail, loadCond,
+                %                 pmin, pmax, HCols, ws, ucfactors,
+                %                 nloadsAgent, NDbPreferences, nfigs)
+                %NDbPreferences = [0, 1, 2];   % default: <=3 diam, 1 diam, <=2 diam
+                [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
+                 CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
+                 PrCols, StrcEffCols, diagOptCols, distrRebarSecs, ...
+                 barDiamList, RebarLowCol2Cut] = ...
+                    OptimDesignMSColPRCSym3DiamPSO( ...
+                        b_g, h_g, fcu_g, Ccx, Ccy, fy, ...
+                        rebarAvailable(5:end, :), ...   % 16 mm and up
+                        Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
+                        1, [1,2,3], nfigs);
+
+            case 'sac agent'
+                %NDbPreferences = [0, 1, 2];
+                nloadsAgent    = 2;
+                [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
+                 CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
+                 PrCols, StrcEffCols, diagOptCols, distrRebarSecs, ...
+                 barDiamList, RebarLowCol2Cut] = ...
+                    OptimDesignMSColPRCSym3DiamAgent( ...
+                        b_g, h_g, fcu_g, [Ccx, Ccy], fy, ...
+                        rebarAvailable(4:end, :), ...   % 12 mm and up
+                        Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
+                        nloadsAgent, NDbPreferences, 1, [1,2,3], nfigs);
+
+            case 'gnn (han)'
+                %NDbPreferences = [0, 1, 2];
+                [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
+                 CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
+                 PrCols, StrcEffCols, diagOptCols, distrRebarSecs, ...
+                 barDiamList, RebarLowCol2Cut] = ...
+                    OptimDesignMSColPRCSym3DiamGNN( ...
+                        b_g, h_g, fcu_g, [Ccx, Ccy], fy, ...
+                        rebarAvailable(5:end, :), ...   % 16 mm and up
+                        Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
+                        NDbPreferences, 1, [1,2,3], nfigs);
+
+            otherwise
+                error('Unknown engine "%s".', engineName);
+        end
+
+        % --- Store results per group ---
+        allResults{g} = struct( ...
+            'minTotalWeight',  minTotalWeight, ...
+            'WeightCols',      {WeightCols}, ...
+            'minAsRebarCols',  minAsRebarCols, ...
+            'Diam3',           Diam3, ...
+            'Nb3Cols',         Nb3Cols, ...
+            'CSrebarCols',     CSrebarCols, ...
+            'CostRebarCols',   CostRebarCols, ...
+            'StrcEffCols',     StrcEffCols, ...
+            'distrRebarSecs',  {distrRebarSecs}, ...
+            'nLoads',          nL*nLn, ...
+            'nStories',        nS);
+
+        % --- Append to summary ---
+        summaryLines{end+1} = sprintf('Group %d:  weight = %.1f kg  |  As = %.0f mm^2  |  diam = %s', ...
+            g, minTotalWeight, sum(minAsRebarCols(:)), mat2str(Diam3)); %#ok<AGROW>
+        summaryLines{end+1} = sprintf('           N bars = %s   |  cost = %.1f', ...
+            mat2str(Nb3Cols), sum(CostRebarCols(:)));                   %#ok<AGROW>
+        summaryLines{end+1} = '';                                       %#ok<AGROW>
+
+        % --- Plot detailing for the first group only (avoid figure spam) ---
+        if g == 1 && ~isempty(Diam3) && ~isempty(Nb3Cols)
+            try
+                plotRebarDetailing(handles.axDetail, ...
+                    b_g(1), h_g(1), Ccx, Ccy, Diam3, Nb3Cols, distrRebarSecs{1});
+            catch
+                % plotting is cosmetic — don't fail the run if it hiccups
+            end
+        end
+    end
+
+    %% ---- 6. Display summary ----
+    summaryLines{end+1} = '===== DONE =====';
+    resultsArea.Value = summaryLines;
+
+    % Stash full results for downstream exploration
+    fig.UserData.lastResults = allResults;
+
 catch ME
-    resultsArea.Value = {['Error: ' ME.message], '', 'Check inputs and that required functions are on the path.'};
-    uialert(fig, ME.message, 'Error');
+    resultsArea.Value = { ...
+        ['ERROR: ' ME.message], ...
+        '', ...
+        'Stack:'};
+    for s = 1:min(numel(ME.stack), 5)
+        resultsArea.Value{end+1} = sprintf('  %s (line %d)', ...
+            ME.stack(s).name, ME.stack(s).line); %#ok<AGROW>
+    end
+    uialert(fig, ME.message, 'Run failed');
 end
 end
 
@@ -605,4 +690,33 @@ grid(ax, 'on');
 title(ax, sprintf('Optimum Detailing  |  As ? %.0f mm²', ...
     pi/4*(Nc*dc^2 + 2*Ntb*dtb^2 + 2*Nlr*dlr^2)));
 hold(ax, 'off');
+end
+function ucfactors = buildConstructionFactors(handles)
+% BUILD CONSTRUCTION FACTORS
+%   Same layout as ProcessDesignForces_MSColumns_Ex01.m, populated from
+%   the GUI's Construction tab.
+
+    ucRebarMaterials = struct( ...
+        'ucwire',         handles.ucwire.Value, ...
+        'uclinks',        handles.uclinks.Value, ...
+        'ucrebar',        handles.ucrebar.Value, ...
+        'ucManCutBend',   handles.ucManCutBend.Value, ...
+        'ucManTyeAssem',  handles.ucManTyeAssem.Value, ...
+        'ucLorry',        handles.ucLorry.Value, ...
+        'ucManGroupSort', handles.ucManGroupSort.Value);
+
+    quantRebar = struct( ...
+        'quantwire',  handles.quantwire.Value, ...
+        'quantlinks', handles.quantlinks.Value, ...
+        'quantLorry', handles.quantLorry.Value);
+
+    perfManRebar = struct( ...
+        'perfManCutBend',   handles.perfManCutBend.Value, ...
+        'perfManTyeAssem',  handles.perfManTyeAssem.Value, ...
+        'perfManGroupSort', handles.perfManGroupSort.Value);
+
+    ucfactors = struct( ...
+        'ucRebarMaterials', ucRebarMaterials, ...
+        'quantRebar',       quantRebar, ...
+        'perfManRebar',     perfManRebar);
 end

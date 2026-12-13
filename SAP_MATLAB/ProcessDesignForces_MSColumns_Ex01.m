@@ -1,4 +1,5 @@
-
+% Optimization design of rebar per column group (composed of different multi-story
+% column lines)
 clc
 clear all
 
@@ -32,17 +33,6 @@ pmax=0.04;
 
 fy=500;
 ws=7.85e-6;
-
-%% Loads
-[columnLinesGrouping, loadConditions] = ProcessDesignForcesMSColumns( ...
-        'DesignForcesResults.mat');
-    
-ncols=size(loadConditions,3)-1;
-nMSCols=size(loadConditions,4);
-for i=1:nMSCols
-    loadConditions(:,:,end+1,i)=loadConditions(:,:,end,i);
-end
-
 %% Construction performance
 ucwire=4.5;
 uclinks=5;
@@ -84,11 +74,33 @@ ucfactors = struct( ...
     'quantRebar',       quantRebar, ...
     'perfManRebar',     perfManRebar);
 
-%% Optimization design function
+%% Loads
+    
+matFiles = {'DesignForcesResultsCG1.mat'};
 
-nfigs=[2,3,4];
-[minTotalWeight,WeightCols,minAsRebarCols,Diam3,Nb3Cols,CSrebarCols,...
-SeqCostRebar,CostRebarCols,NAxyCols,MrCols,PrCols,StrcEffCols,diagOptCols,distrRebarSecs,...
-barDiamList,RebarLowCol2Cut]=OptimDesignMSColPRCSym3DiamPSO(b,h,fcu,Ccx,Ccy,fy,...
-rebarAvailable([5:end]',:),loadConditions(:,:,:,1),pmin,pmax,HCols,ws,ucfactors,...
-1,[1,2,3],nfigs);
+[groupings, tensors] = ProcessDesignForcesByGroup(matFiles);
+for g = 1:numel(tensors)
+    % tensors{g} is [nLoads × 4 × nStories × nLinesForThisGroup]
+    % Reshape into the [nLoads_total × 4 × nStories] cube your agent expects,
+    % stacking all column lines of the group along dim 1.
+    L = tensors{g};
+    [nL, ~, nS, nLn] = size(L);
+    Lstacked = zeros(nL*nLn, 4, nS);
+    for k = 1:nLn
+        Lstacked((k-1)*nL + (1:nL), :, :) = L(:,:,:,k);
+    end
+    loadConditions=Lstacked;
+    ncols=size(loadConditions,3)-1;
+    nMSCols=size(loadConditions,4);
+    loadConditions(:,:,end+1)=loadConditions(:,:,end);
+    
+    %% Optimization design function
+
+    nfigs=[2,3,4,5];
+    [minTotalWeight,WeightCols,minAsRebarCols,Diam3,Nb3Cols,CSrebarCols,...
+    SeqCostRebar,CostRebarCols,NAxyCols,MrCols,PrCols,StrcEffCols,diagOptCols,distrRebarSecs,...
+    barDiamList,RebarLowCol2Cut]=OptimDesignMSColPRCSym3DiamPSO(b,h,fcu,Ccx,Ccy,fy,...
+    rebarAvailable([5:end]',:),loadConditions(:,:,:),pmin,pmax,HCols,ws,ucfactors,...
+    1,[1,2,3],nfigs);
+end
+

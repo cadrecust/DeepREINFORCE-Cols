@@ -1,3 +1,17 @@
+function [groupings, tensors] = ProcessDesignForcesByGroup(matFiles)
+% matFiles: cell array of paths, one per group.
+% groupings{g}: 1 x nLines_g cell of row indices
+% tensors{g}  : [nLoads_g x 4 x nStories_g x nLines_g]
+    nGroups = numel(matFiles);
+    groupings = cell(1, nGroups);
+    tensors   = cell(1, nGroups);
+    for g = 1:nGroups
+        [groupings{g}, tensors{g}] = ProcessDesignForcesMSColumns(matFiles{g});
+        fprintf('--- Group %d: %s ---\n', g, matFiles{g});
+        fprintf('    nLoads = %d, nLines = %d, nStories = %d\n', ...
+                size(tensors{g},1), size(tensors{g},4), size(tensors{g},3));
+    end
+end
 function [columnLinesGrouping, loadConditions] = ...
     ProcessDesignForcesMSColumns(nameDataFileFromSAPModel)
 % ProcessDesignForcesMSColumns
