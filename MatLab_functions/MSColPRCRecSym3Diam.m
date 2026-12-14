@@ -4,7 +4,7 @@ function [EffCols,MrCols,PrCols,CSMultiCols,AsCols,distrRebarCols,ListDiamCols,.
     nb3Col1,db3,HCols,ws,fy,fcu,loadConditions,ucfactors,rebarAvailable,...
     sepMin,sepMax,pmin,pmax)
 
-ncols=max(size(b));
+ncols=max(length(b));
 distrRebarCols=cell(1,ncols+1);
 ListDiamCols=cell(1,ncols+1);
 RebarLowCol2Cut=cell(1,ncols+1);
@@ -101,6 +101,7 @@ if constr>0
 end
 
 for i=2:ncols
+    
     %% Cuts, based on pure structural resistance efficiency
     dbcol=b(i-1)-b(i);
     dhcol=h(i-1)-h(i);

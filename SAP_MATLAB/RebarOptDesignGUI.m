@@ -113,26 +113,46 @@ browseMatBtn = uibutton(leftGrid, 'Text', 'Browse...', ...
 browseMatBtn.Layout.Row = row; browseMatBtn.Layout.Column = 2;
 row = row + 1;
 
+% ========== Optimization target ==========
+uilabel(leftGrid, 'Text', '--- Optimization Target ---', 'FontWeight', 'bold');
+uilabel(leftGrid, 'Text', '');
+row = row + 1;
+
+uilabel(leftGrid, 'Text', 'Column group to optimize:');
+groupField = uieditfield(leftGrid, 'numeric', ...
+    'Value', 1, 'Limits', [1 Inf], 'RoundFractionalValues', 'on', ...
+    'Tooltip', 'Index of the column group (1-based, as loaded from the .mat file)');
+groupField.Layout.Row = row; groupField.Layout.Column = 2;
+row = row + 1;
+
 % Separator
 uilabel(leftGrid, 'Text', '--- Geometry ---', 'FontWeight', 'bold');
 uilabel(leftGrid, 'Text', '');
 row = row + 1;
 
-uilabel(leftGrid, 'Text', 'Width b (mm):');
-bField = uieditfield(leftGrid, 'numeric', 'Value', 400, 'Limits', [200 1500]);
+% ---- Geometry (vectors, one value per story, bottom -> top) ----
+uilabel(leftGrid, 'Text', 'b per story (mm):');
+bField = uieditfield(leftGrid, 'text', ...
+    'Value', '350, 300, 300', ...
+    'Tooltip', 'Comma-separated widths per story, bottom to top, e.g. "350, 300, 300"');
 bField.Layout.Row = row; bField.Layout.Column = 2;
 row = row + 1;
 
-uilabel(leftGrid, 'Text', 'Height h (mm):');
-hField = uieditfield(leftGrid, 'numeric', 'Value', 600, 'Limits', [200 1500]);
+uilabel(leftGrid, 'Text', 'h per story (mm):');
+hField = uieditfield(leftGrid, 'text', ...
+    'Value', '450, 400, 300', ...
+    'Tooltip', 'Comma-separated heights per story, bottom to top');
 hField.Layout.Row = row; hField.Layout.Column = 2;
 row = row + 1;
 
-uilabel(leftGrid, 'Text', 'Column Height HCol (mm):');
-HColField = uieditfield(leftGrid, 'numeric', 'Value', 4000);
+uilabel(leftGrid, 'Text', 'HCol per story (mm):');
+HColField = uieditfield(leftGrid, 'text', ...
+    'Value', '3000, 3000, 3000', ...
+    'Tooltip', 'Comma-separated story heights, bottom to top');
 HColField.Layout.Row = row; HColField.Layout.Column = 2;
 row = row + 1;
 
+% Additional variables
 uilabel(leftGrid, 'Text', 'Cover Ccx (mm):');
 CcxField = uieditfield(leftGrid, 'numeric', 'Value', 50);
 CcxField.Layout.Row = row; CcxField.Layout.Column = 2;
@@ -143,13 +163,15 @@ CcyField = uieditfield(leftGrid, 'numeric', 'Value', 50);
 CcyField.Layout.Row = row; CcyField.Layout.Column = 2;
 row = row + 1;
 
-% Materials
+% -------------Materials--------------%
 uilabel(leftGrid, 'Text', '--- Materials ---', 'FontWeight', 'bold');
 uilabel(leftGrid, 'Text', '');
 row = row + 1;
 
-uilabel(leftGrid, 'Text', 'fcu (MPa):');
-fcuField = uieditfield(leftGrid, 'numeric', 'Value', 30, 'Limits', [20 80]);
+uilabel(leftGrid, 'Text', 'fcu per story (MPa):');
+fcuField = uieditfield(leftGrid, 'text', ...
+    'Value', '30, 30, 30', ...
+    'Tooltip', 'Comma-separated concrete strengths per story; a single value is broadcast');
 fcuField.Layout.Row = row; fcuField.Layout.Column = 2;
 row = row + 1;
 
@@ -237,6 +259,8 @@ handles.exField = exField;
 handles.eyField = eyField;
 handles.pminField = pminField;
 handles.pmaxField = pmaxField;
+handles.groupField = groupField;
+
 fig.UserData = handles;
 
 % ========== RIGHT PANEL: Construction + Results ==========
@@ -422,24 +446,33 @@ drawnow;
 
 try
     %% ---- 1. Collect geometry / material / rebar inputs ----
-    b      = handles.bField.Value;
-    h      = handles.hField.Value;
-    HCol   = handles.HColField.Value;
-    Ccx    = handles.CcxField.Value;
-    Ccy    = handles.CcyField.Value;
-    fcu    = handles.fcuField.Value;
-    fy     = handles.fyField.Value;
-    pmin   = handles.pminField.Value;
-    pmax   = handles.pmaxField.Value;
-    ws     = handles.wsField.Value;
+        % --- Parse per-story vectors from the text fields ---
+    bVec   = parseCSVNumeric(get(handles.bField,    'Value'));
+    hVec   = parseCSVNumeric(get(handles.hField,    'Value'));
+    fcuVec = parseCSVNumeric(get(handles.fcuField,  'Value'));
+    HVec   = parseCSVNumeric(get(handles.HColField, 'Value'));
 
-    % Per-story arrays. For now, replicate the scalar over all stories.
-    % TODO: expose per-story b/h/fcu/HCol in the GUI later.
-    nStories = 3;  % default; can infer from the .mat file below
-    bVec   = repmat(b,    1, nStories);
-    hVec   = repmat(h,    1, nStories);
-    fcuVec = repmat(fcu,  1, nStories);
-    HVec   = repmat(HCol, 1, nStories);
+    if isempty(bVec) || isempty(hVec) || isempty(fcuVec) || isempty(HVec)
+        error('b, h, fcu, and HCol must be positive numeric lists.');
+    end
+    if numel(bVec) ~= numel(hVec) || numel(bVec) ~= numel(HVec)
+        error('b, h, HCol must have the same number of stories.');
+    end
+    if isscalar(fcuVec)
+        fcuVec = repmat(fcuVec, 1, numel(bVec));
+    elseif numel(fcuVec) ~= numel(bVec)
+        error('fcu must be a scalar or the same number of stories as b/h/HCol.');
+    end
+
+    nStories = numel(bVec);
+
+    % Scalars (unchanged)
+    Ccx  = handles.CcxField.Value;
+    Ccy  = handles.CcyField.Value;
+    fy   = handles.fyField.Value;
+    pmin = handles.pminField.Value;
+    pmax = handles.pmaxField.Value;
+    ws   = handles.wsField.Value;
 
     %% ---- 2. Rebar catalogue ----
     rebarAvailable = [1 6;
@@ -455,20 +488,7 @@ try
     %% ---- 3. Construction factors (same as ProcessDesignForces_MSColumns) ----
     ucfactors = buildConstructionFactors(handles);
 
-    %% ---- 4. Load .mat and assemble the per-group tensor ----
-    matPath = handles.matFileField.Value;
-    if ~exist(matPath, 'file')
-        uialert(fig, sprintf('Forces file not found:\n%s', matPath), ...
-                'File not found');
-        resultsArea.Value = {'ERROR: forces .mat file not found.'};
-        return;
-    end
-
-    [groupings, tensors] = ProcessDesignForcesByGroup({matPath});
-
-    nGroups = numel(tensors);
-    nGroups = 1 ;
-    %% ---- 5. Loop over column groups ----
+    % Constructability preference of diameter heterogeneity
     engineName = handles.modelDD.Value;
     engineKey  = lower(strtrim(engineName));
     caseStr = handles.caseDD.Value;
@@ -490,90 +510,109 @@ try
                 'Case 3 not yet implemented');
         NDbPreferences = 2;
     end
+
+    %% ---- 4. Load .mat and assemble the per-group tensor ----
+    matPath = handles.matFileField.Value;
+    if ~exist(matPath, 'file')
+        uialert(fig, sprintf('Forces file not found:\n%s', matPath), ...
+                'File not found');
+        resultsArea.Value = {'ERROR: forces .mat file not found.'};
+        return;
+    end
+    
+    [groupings, tensors] = ProcessDesignForcesByGroup({matPath});
+
+    nGroups = numel(tensors);
+    g = handles.groupField.Value;
+    if g < 1 || g > nGroups
+        error('Column group %d out of range [1, %d].', g, nGroups);
+    end
+
+    % ---- 5. Process the selected group ----
+    L = tensors{g};
+    [nL, ~, nS, nLn] = size(L);
+    nStories_g = nS - 1;      % <-- your correction: tensor has nStories+1
+
+    Lstacked = zeros(nL*nLn, 4, nS);
+    for k = 1:nLn
+        Lstacked((k-1)*nL + (1:nL), :, :) = L(:,:,:,k);
+    end
+
+    % Per-story geometry: now exactly nStories_g long
+    b_g   = bVec;
+    h_g   = hVec;
+    fcu_g = fcuVec;
+    H_g   = HVec;
+    if numel(b_g) < nStories_g
+        b_g   = repmat(b_g(1),   1, nStories_g);
+        h_g   = repmat(h_g(1),   1, nStories_g);
+        fcu_g = repmat(fcu_g(1), 1, nStories_g);
+        H_g   = repmat(H_g(1),   1, nStories_g);
+    end
+
+    %% ---- 5. Loop over column groups ----
+    
+    % --- Common plotting / figure settings ---
+
+    % --- Dispatch ---
+    fprintf('\n===== GROUP %d / %d =====\n', g, nGroups);
+    fprintf('  nLoads=%d  nStories=%d  nLines=%d\n', nL, nS, nLn);
+
+    switch engineKey
+        case 'pso'
+            % PSO signature: (b, h, fcu, Ccx, Ccy, fy, rebarAvail, loadCond,
+            %                 pmin, pmax, HCols, ws, ucfactors,
+            %                 nloadsAgent, NDbPreferences, nfigs)
+            %NDbPreferences = [0, 1, 2];   % default: <=3 diam, 1 diam, <=2 diam
+            [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
+             CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
+             PrCols, StrcEffCols, diagOptCols, distrRebarSecs, ...
+             barDiamList, RebarLowCol2Cut] = ...
+                OptimDesignMSColPRCSym3DiamPSO( ...
+                    b_g, h_g, fcu_g, Ccx, Ccy, fy, ...
+                    rebarAvailable(5:end, :), ...   % 16 mm and up
+                    Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
+                    0, [], []);
+
+        case 'sac agent'
+            %NDbPreferences = [0, 1, 2];
+
+            switchPython('/Users/lfvm94/Library/CloudStorage/OneDrive-HKUSTConnect/PhD/RL/ELEC6910J_hw1/FrozenLake/venv/bin/python');
+            
+            nloadsAgent    = 2;
+            [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
+             CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
+             PrCols, StrcEffCols, diagOptCols, distrRebarSecs, ...
+             barDiamList, RebarLowCol2Cut] = ...
+                OptimDesignMSColPRCSym3DiamAgent( ...
+                    b_g, h_g, fcu_g, [Ccx, Ccy], fy, ...
+                    rebarAvailable(4:end, :), ...   % 12 mm and up
+                    Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
+                    nloadsAgent, NDbPreferences, 0, [], []);
+            
+        case 'gnn (han)'
+            switchPython('/Users/lfvm94/Library/CloudStorage/OneDrive-HKUSTConnect/PhD/PhD_Research/i3CE/XGBoost_TestMac/pythonProject1/xgboost_env/bin/python');
+            
+            %NDbPreferences = [0, 1, 2];
+            [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
+             CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
+             PrCols, StrcEffCols, diagOptCols, distrRebarSecs, ...
+             barDiamList, RebarLowCol2Cut] = ...
+                OptimDesignMSColPRCSym3DiamGNN( ...
+                    b_g, h_g, fcu_g, [Ccx, Ccy], fy, ...
+                    rebarAvailable(5:end, :), ...   % 16 mm and up
+                    Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
+                    NDbPreferences, 0, [], []);
+
+        otherwise
+            error('Unknown engine "%s".', engineName);
+    end
+
+    % --- Store results per group ---
+    
     allResults = cell(1, nGroups);
     summaryLines = {sprintf('Engine: %s  |  Groups: %d', engineName, nGroups), ''};
-
-    for g = 1:nGroups
-        % --- Stack (nLoads, 4, nStories, nLines) ? (nLoads*nLines, 4, nStories) ---
-        L = tensors{g};
-        [nL, ~, nS, nLn] = size(L);
-        nStories_g = nS;
-
-        Lstacked = zeros(nL*nLn, 4, nS);
-        for k = 1:nLn
-            Lstacked((k-1)*nL + (1:nL), :, :) = L(:,:,:,k);
-        end
-
-        % --- Build per-story geometry vectors matching nStories_g ---
-        b_g   = bVec(1:min(end,nStories_g));
-        h_g   = hVec(1:min(end,nStories_g));
-        fcu_g = fcuVec(1:min(end,nStories_g));
-        H_g   = HVec(1:min(end,nStories_g));
-        if numel(b_g) < nStories_g
-            b_g   = repmat(b_g(1),   1, nStories_g);
-            h_g   = repmat(h_g(1),   1, nStories_g);
-            fcu_g = repmat(fcu_g(1), 1, nStories_g);
-            H_g   = repmat(H_g(1),   1, nStories_g);
-        end
-
-        % --- Common plotting / figure settings ---
-
-        % --- Dispatch ---
-        fprintf('\n===== GROUP %d / %d =====\n', g, nGroups);
-        fprintf('  nLoads=%d  nStories=%d  nLines=%d\n', nL, nS, nLn);
-
-        switch engineKey
-            case 'pso'
-                % PSO signature: (b, h, fcu, Ccx, Ccy, fy, rebarAvail, loadCond,
-                %                 pmin, pmax, HCols, ws, ucfactors,
-                %                 nloadsAgent, NDbPreferences, nfigs)
-                %NDbPreferences = [0, 1, 2];   % default: <=3 diam, 1 diam, <=2 diam
-                [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
-                 CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
-                 PrCols, StrcEffCols, diagOptCols, distrRebarSecs, ...
-                 barDiamList, RebarLowCol2Cut] = ...
-                    OptimDesignMSColPRCSym3DiamPSO( ...
-                        b_g, h_g, fcu_g, Ccx, Ccy, fy, ...
-                        rebarAvailable(5:end, :), ...   % 16 mm and up
-                        Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
-                        0, [], []);
-
-            case 'sac agent'
-                %NDbPreferences = [0, 1, 2];
-
-                switchPython('/Users/lfvm94/Library/CloudStorage/OneDrive-HKUSTConnect/PhD/RL/ELEC6910J_hw1/FrozenLake/venv/bin/python');
-                
-                nloadsAgent    = 2;
-                [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
-                 CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
-                 PrCols, StrcEffCols, diagOptCols, distrRebarSecs, ...
-                 barDiamList, RebarLowCol2Cut] = ...
-                    OptimDesignMSColPRCSym3DiamAgent( ...
-                        b_g, h_g, fcu_g, [Ccx, Ccy], fy, ...
-                        rebarAvailable(4:end, :), ...   % 12 mm and up
-                        Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
-                        nloadsAgent, NDbPreferences, 0, [], []);
-                
-            case 'gnn (han)'
-                switchPython('/Users/lfvm94/Library/CloudStorage/OneDrive-HKUSTConnect/PhD/PhD_Research/i3CE/XGBoost_TestMac/pythonProject1/xgboost_env/bin/python');
-                
-                %NDbPreferences = [0, 1, 2];
-                [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
-                 CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
-                 PrCols, StrcEffCols, diagOptCols, distrRebarSecs, ...
-                 barDiamList, RebarLowCol2Cut] = ...
-                    OptimDesignMSColPRCSym3DiamGNN( ...
-                        b_g, h_g, fcu_g, [Ccx, Ccy], fy, ...
-                        rebarAvailable(5:end, :), ...   % 16 mm and up
-                        Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
-                        NDbPreferences, 0, [], []);
-
-            otherwise
-                error('Unknown engine "%s".', engineName);
-        end
-
-        % --- Store results per group ---
-        allResults{g} = struct( ...
+    allResults{g} = struct( ...
             'minTotalWeight',  minTotalWeight, ...
             'WeightCols',      {WeightCols}, ...
             'minAsRebarCols',  minAsRebarCols, ...
@@ -586,15 +625,13 @@ try
             'nLoads',          nL*nLn, ...
             'nStories',        nS);
 
-        % --- Append to summary ---
-        summaryLines{end+1} = sprintf('Group %d:  weight = %.1f kg  |  As = %.0f mm^2  |  diam = %s', ...
-            g, minTotalWeight, sum(minAsRebarCols(:)), mat2str(Diam3)); %#ok<AGROW>
-        summaryLines{end+1} = sprintf('           N bars = %s   |  cost = %.1f', ...
-            mat2str(Nb3Cols), sum(CostRebarCols(:)));                   %#ok<AGROW>
-        summaryLines{end+1} = '';                                       %#ok<AGROW>
+    % --- Append to summary ---
+    summaryLines{end+1} = sprintf('Group %d:  weight = %.1f kg  |  As = %.0f mm2  |  diam = %s', ...
+        g, minTotalWeight, sum(minAsRebarCols(:)), mat2str(Diam3)); %#ok<AGROW>
+    summaryLines{end+1} = sprintf('           N bars = %s   |  cost = %.1f', ...
+        mat2str(Nb3Cols), sum(CostRebarCols(:)));                   %#ok<AGROW>
+    summaryLines{end+1} = '';                                       %#ok<AGROW>
 
-        
-    end
 
     %% ---- 6. Display summary ----
     summaryLines{end+1} = '===== DONE =====';
@@ -609,14 +646,15 @@ try
     vis.Ccx       = Ccx;
     vis.Ccy       = Ccy;
     vis.rebarAvail= rebarAvailable;
-    vis.loadConditions = Lstacked;       % [nLoads_total x 4 x nStories_g]
-    vis.bestDiagram    = diagOptCols;    % [nStories_g x 1] cell, each {n x 2} points
-    vis.bestDistrRebar = distrRebarSecs; % [nStories_g x 1] cell, each {nBars x 2}
-    vis.bestListDiamRebar = barDiamList; % [nStories_g x 1] cell, each {nBars x 1}
+    vis.loadConditions = Lstacked;       % [nLoads_total x 4 x nS]
+    vis.bestDiagram    = diagOptCols;    % [nStories_g x 1] cell
+    vis.bestDistrRebar = distrRebarSecs; % [nStories_g x 1] cell
+    vis.bestListDiamRebar = barDiamList; % [nStories_g x 1] cell
     vis.bestRebarCols  = Nb3Cols;
     vis.bestDiam3      = Diam3;
-    vis.nStories       = nS;
+    vis.nStories       = nStories_g;     % <-- not nS
     vis.feasible       = ~isempty(Diam3) && any(Diam3(:) > 0);
+
 
     fig.UserData.lastResults = allResults;
     fig.UserData.vis = vis;
@@ -787,6 +825,20 @@ axis(axDiagram, [0 max([max(xcond)*1.2, diagram(fix(npts/2)+1,2)*2]) ...
                   diagram(1,1) diagram(npts,1)]);
 xlabel(axDiagram, 'Flexure moment');
 ylabel(axDiagram, 'Axial Force');
-title(axDiagram, sprintf('Interaction diagram - MS-Column %d\nRotation: %.1f°', colnum, gamma));
+title(axDiagram, sprintf('Interaction diagram - MS-Column %d\nRotation: %.1f', colnum, gamma));
 grid(axDiagram, 'on');
+end
+
+function v = parseCSVNumeric(str)
+    if iscell(str), str = strjoin(str, ','); end
+    parts = strsplit(str, ',');
+    parts = strtrim(parts);
+    parts = parts(~cellfun(@isempty, parts));
+    v = zeros(1, numel(parts));
+    for k = 1:numel(parts)
+        v(k) = str2double(parts{k});
+    end
+    if any(isnan(v)) || any(v <= 0)
+        v = [];
+    end
 end
