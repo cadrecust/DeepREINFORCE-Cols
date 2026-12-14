@@ -31,18 +31,13 @@ mainGrid.ColumnSpacing = 15;
 % ========== LEFT PANEL: Inputs ==========
 leftPanel = uipanel(mainGrid, 'Title', 'Design Inputs & Preferences', ...
     'FontWeight', 'bold', 'FontSize', 12, ...
-    'Scrollable', 'on');                  % <-- ADD THIS
-leftGrid = uigridlayout(leftPanel, [40 2]);   % <-- 40, not 34
+    'Scrollable', 'on');                  % <--
+leftGrid = uigridlayout(leftPanel, [40 2]);   % <--
 leftGrid.RowHeight = repmat({22}, 1, 40);
 
 leftPanel.Layout.Row = 1;
 leftPanel.Layout.Column = 1;
 
-leftGrid = uigridlayout(leftPanel, [40,2]);
-leftGrid.RowHeight = repmat({22}, 1, 40);   % generous
-
-leftGrid = uigridlayout(leftPanel, [34 2]);
-leftGrid.RowHeight = repmat({22}, 1, 34);
 leftGrid.ColumnWidth = {160, '1x'};
 leftGrid.Padding = [8 8 8 8];
 leftGrid.RowSpacing = 4;
@@ -329,24 +324,51 @@ handles.resultsArea = resultsArea;
 
 % Rebar Detailing plot tab
 detailTab = uitab(tabGroup, 'Title', 'Rebar Detailing');
-detailGrid = uigridlayout(detailTab, [1 1]);
+detailGrid = uigridlayout(detailTab, [2 2]);
+detailGrid.RowHeight = {30, '1x'};
+detailGrid.ColumnWidth = {'1x', '1x'};
 detailGrid.Padding = [5 5 5 5];
-axDetail = uiaxes(detailGrid);
-axDetail.Title.String = 'Optimum Rebar Detailing';
-axDetail.XLabel.String = 'Width (mm)';
-axDetail.YLabel.String = 'Height (mm)';
-axis(axDetail, 'equal');
-grid(axDetail, 'on');
-handles.axDetail = axDetail;
+
+% --- Row 1: controls ---
+ctrlGrid = uigridlayout(detailGrid, [1 4]);
+ctrlGrid.Layout.Row = 1; ctrlGrid.Layout.Column = [1 2];
+ctrlGrid.ColumnWidth = {80, 60, 120, '1x'};
+
+uilabel(ctrlGrid, 'Text', 'Story id:');
+storyField = uieditfield(ctrlGrid, 'numeric', ...
+    'Value', 1, 'Limits', [1 Inf], 'RoundFractionalValues', 'on');
+visBtn = uibutton(ctrlGrid, 'Text', 'Visualize', ...
+    'Enable', 'off', ...
+    'ButtonPushedFcn', @(src,evt) visualizeStory(fig));
+uilabel(ctrlGrid, 'Text', '');   % spacer
+
+% --- Row 2: two axes ---
+axSection = uiaxes(detailGrid);
+axSection.Layout.Row = 2; axSection.Layout.Column = 1;
+axSection.Title.String = 'Optimum Rebar Detailing';
+axSection.XLabel.String = 'Width (mm)';
+axSection.YLabel.String = 'Height (mm)';
+axis(axSection, 'equal');
+grid(axSection, 'on');
+
+axDiagram = uiaxes(detailGrid);
+axDiagram.Layout.Row = 2; axDiagram.Layout.Column = 2;
+axDiagram.Title.String = 'Interaction Diagram';
+axDiagram.XLabel.String = 'Flexure moment';
+axDiagram.YLabel.String = 'Axial force';
+grid(axDiagram, 'on');
+
+handles.storyField = storyField;
+handles.visBtn     = visBtn;
+handles.axSection  = axSection;
+handles.axDiagram  = axDiagram;
+handles.axDetail   = axSection;   % back-compat alias
 
 fig.UserData = handles;
 
 % Initial visibility update
 updateCaseVisibility(caseDD, fig);
 updateForceSourceVisibility(forceSourceDD, fig);
-
-% Show an example detailing plot on startup
-plotRebarDetailing(axDetail, 400, 600, 50, 50, [20 25 20], [4 3 2], []);
 
 end
 
@@ -445,7 +467,7 @@ try
     [groupings, tensors] = ProcessDesignForcesByGroup({matPath});
 
     nGroups = numel(tensors);
-
+    nGroups = 1 ;
     %% ---- 5. Loop over column groups ----
     engineName = handles.modelDD.Value;
     engineKey  = lower(strtrim(engineName));
@@ -495,7 +517,6 @@ try
         end
 
         % --- Common plotting / figure settings ---
-        nfigs = [2, 3, 4];
 
         % --- Dispatch ---
         fprintf('\n===== GROUP %d / %d =====\n', g, nGroups);
@@ -515,10 +536,13 @@ try
                         b_g, h_g, fcu_g, Ccx, Ccy, fy, ...
                         rebarAvailable(5:end, :), ...   % 16 mm and up
                         Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
-                        1, [1,2,3], nfigs);
+                        0, [], []);
 
             case 'sac agent'
                 %NDbPreferences = [0, 1, 2];
+
+                switchPython('/Users/lfvm94/Library/CloudStorage/OneDrive-HKUSTConnect/PhD/RL/ELEC6910J_hw1/FrozenLake/venv/bin/python');
+                
                 nloadsAgent    = 2;
                 [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
                  CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
@@ -528,9 +552,11 @@ try
                         b_g, h_g, fcu_g, [Ccx, Ccy], fy, ...
                         rebarAvailable(4:end, :), ...   % 12 mm and up
                         Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
-                        nloadsAgent, NDbPreferences, 1, [1,2,3], nfigs);
-
+                        nloadsAgent, NDbPreferences, 0, [], []);
+                
             case 'gnn (han)'
+                switchPython('/Users/lfvm94/Library/CloudStorage/OneDrive-HKUSTConnect/PhD/PhD_Research/i3CE/XGBoost_TestMac/pythonProject1/xgboost_env/bin/python');
+                
                 %NDbPreferences = [0, 1, 2];
                 [minTotalWeight, WeightCols, minAsRebarCols, Diam3, Nb3Cols, ...
                  CSrebarCols, SeqCostRebar, CostRebarCols, NAxyCols, MrCols, ...
@@ -540,7 +566,7 @@ try
                         b_g, h_g, fcu_g, [Ccx, Ccy], fy, ...
                         rebarAvailable(5:end, :), ...   % 16 mm and up
                         Lstacked, pmin, pmax, H_g, ws, ucfactors, ...
-                        NDbPreferences, 1, [1,2,3], nfigs);
+                        NDbPreferences, 0, [], []);
 
             otherwise
                 error('Unknown engine "%s".', engineName);
@@ -567,15 +593,7 @@ try
             mat2str(Nb3Cols), sum(CostRebarCols(:)));                   %#ok<AGROW>
         summaryLines{end+1} = '';                                       %#ok<AGROW>
 
-        % --- Plot detailing for the first group only (avoid figure spam) ---
-        if g == 1 && ~isempty(Diam3) && ~isempty(Nb3Cols)
-            try
-                plotRebarDetailing(handles.axDetail, ...
-                    b_g(1), h_g(1), Ccx, Ccy, Diam3, Nb3Cols, distrRebarSecs{1});
-            catch
-                % plotting is cosmetic — don't fail the run if it hiccups
-            end
-        end
+        
     end
 
     %% ---- 6. Display summary ----
@@ -583,8 +601,32 @@ try
     resultsArea.Value = summaryLines;
 
     % Stash full results for downstream exploration
-    fig.UserData.lastResults = allResults;
+    % ---- Stash everything needed for per-story visualization ----
+    vis = struct();
+    vis.engine    = engineName;
+    vis.b         = b_g;                 % [1 x nStories_g]
+    vis.h         = h_g;
+    vis.Ccx       = Ccx;
+    vis.Ccy       = Ccy;
+    vis.rebarAvail= rebarAvailable;
+    vis.loadConditions = Lstacked;       % [nLoads_total x 4 x nStories_g]
+    vis.bestDiagram    = diagOptCols;    % [nStories_g x 1] cell, each {n x 2} points
+    vis.bestDistrRebar = distrRebarSecs; % [nStories_g x 1] cell, each {nBars x 2}
+    vis.bestListDiamRebar = barDiamList; % [nStories_g x 1] cell, each {nBars x 1}
+    vis.bestRebarCols  = Nb3Cols;
+    vis.bestDiam3      = Diam3;
+    vis.nStories       = nS;
+    vis.feasible       = ~isempty(Diam3) && any(Diam3(:) > 0);
 
+    fig.UserData.lastResults = allResults;
+    fig.UserData.vis = vis;
+
+    % Enable the Visualize button (only now)
+    fig.UserData.visBtn.Enable = 'on';
+    
+    % Auto-show story 1
+    handles.storyField.Value = 1;
+    visualizeStory(fig);
 catch ME
     resultsArea.Value = { ...
         ['ERROR: ' ME.message], ...
@@ -598,99 +640,82 @@ catch ME
 end
 end
 
+%% Callback: Visualize one story's cross-section + interaction diagram
+function visualizeStory(fig)
+handles = fig.UserData;
+resultsArea = handles.resultsArea;
+
+if ~isfield(fig.UserData, 'vis') || isempty(fig.UserData.vis)
+    uialert(fig, 'Run an optimization first.', 'No results yet');
+    return;
+end
+
+vis = fig.UserData.vis;
+if ~vis.feasible
+    uialert(fig, 'The last run did not produce a feasible design.', ...
+            'No feasible design');
+    return;
+end
+
+storyId = handles.storyField.Value;
+if storyId < 1 || storyId > vis.nStories
+    uialert(fig, sprintf('Story id must be between 1 and %d.', vis.nStories), ...
+            'Invalid story id');
+    return;
+end
+
+try
+    b     = vis.b(storyId);
+    h     = vis.h(storyId);
+    Ccx   = vis.Ccx;
+    Ccy   = vis.Ccy;
+    Lcond = vis.loadConditions;          % [nLoads_total x 4 x nStories]
+    diagram       = vis.bestDiagram{storyId};
+    distrRebar    = vis.bestDistrRebar{storyId};
+    barDiamList   = vis.bestListDiamRebar{storyId};
+
+    % --- Gamma (rotation) — exactly as in OptimDesignMSColPRCSym3DiamAgent ---
+    Mux = Lcond(1,3,storyId);
+    Muy = Lcond(1,4,storyId);
+    alpha = rad2deg(atan(Mux/Muy));
+    if (Muy <= 0 && Mux >= 0) || (Muy <= 0 && Mux <= 0)
+        gamma = (90 - alpha) + 180;
+    elseif (Muy >= 0 && Mux <= 0) || (Muy >= 0 && Mux >= 0)
+        gamma = 90 - alpha;
+    end
+
+    % --- Cross-section corners ---
+    CoordCorners = [ 0.5*b   0.5*h;
+                     0.5*b  -0.5*h;
+                    -0.5*b  -0.5*h;
+                    -0.5*b   0.5*h];
+
+    % --- Draw into the two GUI axes ---
+    PlotUniAxRecSecRebarColsUI(handles.axSection, handles.axDiagram, ...
+        CoordCorners, Lcond, diagram, distrRebar, b, h, ...
+        barDiamList, gamma, storyId);
+
+    resultsArea.Value = { ...
+        sprintf('Visualized story %d (b=%.0f, h=%.0f mm)', storyId, b, h), ...
+        sprintf('  bar diam = %s', mat2str(vis.bestDiam3(storyId, :))), ...
+        sprintf('  n bars   = %s', mat2str(vis.bestRebarCols(storyId, :))), ...
+        ''};
+
+catch ME
+    resultsArea.Value = { ...
+        ['ERROR in visualizeStory: ' ME.message], ...
+        '', ...
+        'Stack:'};
+    for s = 1:min(numel(ME.stack), 5)
+        resultsArea.Value{end+1} = sprintf('  %s (line %d)', ...
+            ME.stack(s).name, ME.stack(s).line); %#ok<AGROW>
+    end
+    uialert(fig, ME.message, 'Visualization failed');
+end
+end
+
 %% Plot optimum rebar detailing
-function plotRebarDetailing(ax, b, h, Ccx, Ccy, Diam3, Nb3Cols, ~)
-% PLOTRBARDETAILING Visualizes the rectangular column cross-section
-% and the optimum rebar layout (corners + faces).
-%
-% Diam3    : [dc, d_tb, d_lr] diameters in mm (corner, top/bottom, left/right)
-% Nb3Cols  : [Nc, N_tb, N_lr] number of bars (corners usually 1 or 4 shared)
-%
-% This is a schematic. Adjust the placement logic to match the exact
-% distribution returned by your SAOpt*/SADesign* functions (e.g. using
-% bestDistrRebar or sepRebarXY when available).
 
-cla(ax);
-hold(ax, 'on');
-
-% Concrete section
-rectangle(ax, 'Position', [0 0 b h], 'FaceColor', [0.85 0.85 0.85], ...
-    'EdgeColor', 'k', 'LineWidth', 1.5);
-
-% Cover rectangle (inner core)
-if Ccx > 0 && Ccy > 0
-    rectangle(ax, 'Position', [Ccx Ccy b-2*Ccx h-2*Ccy], ...
-        'EdgeColor', [0.6 0.6 0.6], 'LineStyle', '--');
-end
-
-% Default diameters if not provided
-if nargin < 5 || isempty(Diam3)
-    Diam3 = [20 25 20];
-end
-if nargin < 6 || isempty(Nb3Cols)
-    Nb3Cols = [4 3 2];   % example: 4 corners, 3 on T/B faces, 2 on L/R faces
-end
-
-dc  = Diam3(1);
-dtb = Diam3(2);
-dlr = Diam3(3);
-Nc  = max(1, round(Nb3Cols(1)));
-Ntb = max(0, round(Nb3Cols(2)));
-Nlr = max(0, round(Nb3Cols(3)));
-
-% Color scheme
-colCorner = [0.85 0.2 0.2];
-colTB     = [0.2 0.4 0.8];
-colLR     = [0.1 0.6 0.3];
-
-% --- Corner bars (always 4, or according to Nc) ---
-cornerPos = [Ccx+dc/2,          Ccy+dc/2;
-             b-Ccx-dc/2,        Ccy+dc/2;
-             b-Ccx-dc/2,        h-Ccy-dc/2;
-             Ccx+dc/2,          h-Ccy-dc/2];
-for k = 1:min(4, Nc)
-    plot(ax, cornerPos(k,1), cornerPos(k,2), 'o', ...
-        'MarkerSize', max(8, dc/2), ...
-        'MarkerFaceColor', colCorner, ...
-        'MarkerEdgeColor', 'k');
-end
-
-% --- Top & Bottom bars (distributed along width, excluding corners) ---
-if Ntb > 0
-    xInner = linspace(Ccx + dtb, b - Ccx - dtb, Ntb + 2);
-    xInner = xInner(2:end-1);  % drop the two ends (already covered by corners)
-    yBot = Ccy + dtb/2;
-    yTop = h - Ccy - dtb/2;
-    for x = xInner
-        plot(ax, x, yBot, 'o', 'MarkerSize', max(7, dtb/2.2), ...
-            'MarkerFaceColor', colTB, 'MarkerEdgeColor', 'k');
-        plot(ax, x, yTop, 'o', 'MarkerSize', max(7, dtb/2.2), ...
-            'MarkerFaceColor', colTB, 'MarkerEdgeColor', 'k');
-    end
-end
-
-% --- Left & Right bars (distributed along height, excluding corners) ---
-if Nlr > 0
-    yInner = linspace(Ccy + dlr, h - Ccy - dlr, Nlr + 2);
-    yInner = yInner(2:end-1);
-    xLeft  = Ccx + dlr/2;
-    xRight = b - Ccx - dlr/2;
-    for y = yInner
-        plot(ax, xLeft,  y, 'o', 'MarkerSize', max(7, dlr/2.2), ...
-            'MarkerFaceColor', colLR, 'MarkerEdgeColor', 'k');
-        plot(ax, xRight, y, 'o', 'MarkerSize', max(7, dlr/2.2), ...
-            'MarkerFaceColor', colLR, 'MarkerEdgeColor', 'k');
-    end
-end
-
-xlim(ax, [-0.05*b, 1.05*b]);
-ylim(ax, [-0.05*h, 1.05*h]);
-axis(ax, 'equal');
-grid(ax, 'on');
-title(ax, sprintf('Optimum Detailing  |  As ? %.0f mm²', ...
-    pi/4*(Nc*dc^2 + 2*Ntb*dtb^2 + 2*Nlr*dlr^2)));
-hold(ax, 'off');
-end
 function ucfactors = buildConstructionFactors(handles)
 % BUILD CONSTRUCTION FACTORS
 %   Same layout as ProcessDesignForces_MSColumns_Ex01.m, populated from
@@ -719,4 +744,49 @@ function ucfactors = buildConstructionFactors(handles)
         'ucRebarMaterials', ucRebarMaterials, ...
         'quantRebar',       quantRebar, ...
         'perfManRebar',     perfManRebar);
+end
+function PlotUniAxRecSecRebarColsUI(axSection, axDiagram, ...
+    CoordCorners, loadConditions, diagram, distrRebar, b, h, ...
+    barDiamList, gamma, colnum)
+% Same as PlotUniAxRecSecRebarCols, but draws into supplied axes.
+
+% ---- Section plot ----
+cla(axSection); hold(axSection, 'on');
+CoordCorners(5,:) = CoordCorners(1,:);
+x = CoordCorners(:,1);  y = CoordCorners(:,2);
+plot(axSection, x, y, 'k');
+xlabel(axSection, 'Width');
+ylabel(axSection, 'Height');
+title(axSection, sprintf('Rectangular Column Cross-Section\nMS-Column section %d', colnum));
+axis(axSection, [-(b+20) b+20 -(h+5) h+5]);
+
+% Rebar by diameter (same color scheme as the original)
+diamList = [6 8 10 12 16 20 25 32 40 50];
+colors = [1 0 0; 0 0 1; 0.494 0.184 0.556; 0 0.7 0.7; 0 0 0; ...
+          1 0 1; 0.635 0.078 0.184; 0.85 0.325 0.098; ...
+          0.466 0.674 0.188; 0.7 0 1];
+for d = 1:numel(diamList)
+    mask = (barDiamList(:) == diamList(d));
+    if any(mask)
+        plot(axSection, distrRebar(mask,1), distrRebar(mask,2), 'o', ...
+            'MarkerFaceColor', colors(d,:), 'MarkerEdgeColor', colors(d,:), ...
+            'DisplayName', sprintf('Bar Diam: %d', diamList(d)));
+    end
+end
+
+% ---- Interaction diagram ----
+cla(axDiagram); hold(axDiagram, 'on');
+xd = diagram(:,2);  yd = diagram(:,1);
+plot(axDiagram, xd, yd, 'k', 'DisplayName', 'Nominal');
+xcond = abs(loadConditions(:,3));
+ycond = loadConditions(:,2);
+plot(axDiagram, xcond, ycond, 'ro', 'MarkerFaceColor', 'red', ...
+    'DisplayName', 'Load Condition');
+npts = numel(yd);
+axis(axDiagram, [0 max([max(xcond)*1.2, diagram(fix(npts/2)+1,2)*2]) ...
+                  diagram(1,1) diagram(npts,1)]);
+xlabel(axDiagram, 'Flexure moment');
+ylabel(axDiagram, 'Axial Force');
+title(axDiagram, sprintf('Interaction diagram - MS-Column %d\nRotation: %.1f°', colnum, gamma));
+grid(axDiagram, 'on');
 end

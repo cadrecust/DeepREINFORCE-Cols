@@ -95,43 +95,43 @@ dbc(1,:)=[db1,db2,db3];
 
 nbc=[4,nb2,nb3];
 [sepMin,sepMax]=sepMinMaxColsHK13(max(dbc(1,:)),20);
-i=1;
+col=1;
 %% Objective function
-[EffCols(i,:),MrCols(i,:),CSMultiCol(i,:),AsCol(i,:),distRebarCols(i,:),...
-ListDiamCols(i,:),RebarLowCol2Cut(i,:),WsCols(i,:),CostRebarCols(i,:),...
-SeqCostRebarCols(:,:,i),DiagramCols(i,:),NeutrAxCols(i,:),nbCols(:,:,i),...
-cutHistCols(i,:),constr(i)]=MSColPRCRecSym3Diam(b,h,Cc,nbc,dbc(i,:),...
+[EffCols(col,:),MrCols(col,:),CSMultiCol(col,:),AsCol(col,:),distRebarCols(col,:),...
+ListDiamCols(col,:),RebarLowCol2Cut(col,:),WsCols(col,:),CostRebarCols(col,:),...
+SeqCostRebarCols(:,:,col),DiagramCols(col,:),NeutrAxCols(col,:),nbCols(:,:,col),...
+cutHistCols(col,:),constr(col)]=MSColPRCRecSym3Diam(b,h,Cc,nbc,dbc(col,:),...
 HCols,ws,fy,fcu,loadConditions,ucfactors,rebarAvailable,sepMin,sepMax,...
 pmin,pmax);
 
-performance(i,1)=CostRebarCols(i,1);
+performance(col,1)=CostRebarCols(col,1);
 
-bestPerformance=performance(i,1);
-bestWeight=WsCols(i,:);
-bestdbc=dbc(i,:);
-bestnb3=nbCols(:,:,i);
-bestDiagram=DiagramCols(i,:);
-bestcxy=NeutrAxCols(i,:);
-bestEff=EffCols(i,:);
-bestMr=MrCols(i,:);
-bestCS=CSMultiCol(i,1);
-bestAs=AsCol(i,:);
-bestRebarLowCol2Cut=RebarLowCol2Cut(i,:);
-bestlistDiamRebar=ListDiamCols(i,:);
-bestDistrRebar=distRebarCols(i,:);
-bestCostRebar=CostRebarCols(i,:);
-bestSeqCostRebarCols=SeqCostRebarCols(:,:,i);
-bestCutHist=cutHistCols(i,:);
+bestPerformance=performance(col,1);
+bestWeight=WsCols(col,:);
+bestdbc=dbc(col,:);
+bestnb3=nbCols(:,:,col);
+bestDiagram=DiagramCols(col,:);
+bestcxy=NeutrAxCols(col,:);
+bestEff=EffCols(col,:);
+bestMr=MrCols(col,:);
+bestCS=CSMultiCol(col,1);
+bestAs=AsCol(col,:);
+bestRebarLowCol2Cut=RebarLowCol2Cut(col,:);
+bestlistDiamRebar=ListDiamCols(col,:);
+bestDistrRebar=distRebarCols(col,:);
+bestCostRebar=CostRebarCols(col,:);
+bestSeqCostRebarCols=SeqCostRebarCols(:,:,col);
+bestCutHist=cutHistCols(col,:);
 ncols=length(b);
 if constr(1)==0 && isempty(secs2Plt)==0
     nsecs=length(secs2Plt);
-    for i=1:nsecs
-        if i>ncols
+    for col=1:nsecs
+        if col>ncols
             idxCol=ncols;
         else
-            idxCol=i;
+            idxCol=col;
         end
-        sec=secs2Plt(i);
+        sec=secs2Plt(col);
         Mux=loadConditions(1,3,sec);
         Muy=loadConditions(1,4,sec);
         alpha=rad2deg(atan(Mux/Muy));
@@ -147,8 +147,8 @@ if constr(1)==0 && isempty(secs2Plt)==0
                      -0.5*b(idxCol) -0.5*h(idxCol);
                      -0.5*b(idxCol) 0.5*h(idxCol)];
         
-        PlotUniAxRecSecRebarCols(CoordCorners,loadConditions(:,:,i),...
-          cell2mat(bestDiagram(1,i)),cell2mat(bestDistrRebar(1,i)),b(idxCol),h(idxCol),...
-          cell2mat(bestlistDiamRebar(1,i)),gamma,nfigs(i),sec)
+        PlotUniAxRecSecRebarCols(CoordCorners,loadConditions(:,:,col),...
+          cell2mat(bestDiagram(1,col)),cell2mat(bestDistrRebar(1,col)),b(idxCol),h(idxCol),...
+          cell2mat(bestlistDiamRebar(1,col)),gamma,nfigs(col),sec)
     end
 end

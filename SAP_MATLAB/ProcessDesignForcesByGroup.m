@@ -116,6 +116,8 @@ function [columnLinesGrouping, loadConditions] = ...
                 end
             end
         end
+
+        loadConditions(:, :, s + 1, iLine) = loadConditions(:, :, s, iLine);
     end
 
     %% ---- 5. Diagnostics ----

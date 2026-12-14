@@ -4,7 +4,6 @@ function [bestPerformance,bestWeight,bestAs,bestdbc,bestnb3,bestCS,bestCostRebar
       h,fcu,Cc,fy,rebarAvailable,loadConditions,pmin,pmax,HCols,ws,...
       ucfactors,nloadsAgent,NDbPreferences,Convplt,secs2Plt,nfigs)
 
-
 % One-time setup (adjust path) - To load agents
 % Point to the Mac venv Python (for windows: Scripts\python.exe)
 % Do this at the start of a MATLAB session (before any py. call)
@@ -19,9 +18,8 @@ if count(py.sys.path, modpath) == 0
 end
 py.importlib.import_module('SAC_Rebar');
 
-
 ncols=length(b);
-[nloadsCol,~]=size(loadConditions(:,:,1));
+[nloadsCol,~]=size(loadConditions(:,:,1,1));
 
 npreferences = length(NDbPreferences);
 
@@ -51,6 +49,7 @@ for i=1:ncols
             i2=(k)*nloadsAgent;
 
             % Call the agent
+            
             Pu = loadConditions(i1:i2,2,i)';
             Mux = loadConditions(i1:i2,3,i)';
             Muy = loadConditions(i1:i2,4,i)';
