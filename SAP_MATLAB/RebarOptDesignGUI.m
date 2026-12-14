@@ -347,33 +347,42 @@ resultsArea = uitextarea(resGrid, ...
 handles.resultsArea = resultsArea;
 
 % Rebar Detailing plot tab
+% Rebar Detailing plot tab
 detailTab = uitab(tabGroup, 'Title', 'Rebar Detailing');
 detailGrid = uigridlayout(detailTab, [2 2]);
-detailGrid.RowHeight = {30, '1x'};
+detailGrid.RowHeight = {40, '1x'};        % <-- thicker control row
 detailGrid.ColumnWidth = {'1x', '1x'};
 detailGrid.Padding = [5 5 5 5];
 
-% --- Row 1: controls ---
+% --- Row 1: controls (spanning both columns) ---
 ctrlGrid = uigridlayout(detailGrid, [1 4]);
 ctrlGrid.Layout.Row = 1; ctrlGrid.Layout.Column = [1 2];
-ctrlGrid.ColumnWidth = {80, 60, 120, '1x'};
+ctrlGrid.ColumnWidth = {110, 60, 120, '1x'};   % label | field | button | spacer
+ctrlGrid.RowHeight = {32};                       % <-- taller inner row
+ctrlGrid.Padding = [4 4 4 4];
+ctrlGrid.RowSpacing = 4;
 
-uilabel(ctrlGrid, 'Text', 'Story id:');
+uilabel(ctrlGrid, 'Text', 'Story No.:', ...
+    'FontWeight', 'bold', ...
+    'VerticalAlignment', 'center');
 storyField = uieditfield(ctrlGrid, 'numeric', ...
-    'Value', 1, 'Limits', [1 Inf], 'RoundFractionalValues', 'on');
+    'Value', 1, 'Limits', [1 Inf], 'RoundFractionalValues', 'on', ...
+    'FontSize', 11);
 visBtn = uibutton(ctrlGrid, 'Text', 'Visualize', ...
     'Enable', 'off', ...
+    'FontWeight', 'bold', ...
     'ButtonPushedFcn', @(src,evt) visualizeStory(fig));
 uilabel(ctrlGrid, 'Text', '');   % spacer
 
-% --- Row 2: two axes ---
+% --- Row 2: two equal-size axes ---
 axSection = uiaxes(detailGrid);
 axSection.Layout.Row = 2; axSection.Layout.Column = 1;
 axSection.Title.String = 'Optimum Rebar Detailing';
 axSection.XLabel.String = 'Width (mm)';
 axSection.YLabel.String = 'Height (mm)';
-axis(axSection, 'equal');
 grid(axSection, 'on');
+axSection.DataAspectRatio = [1 1 1];          % 1:1 in data units
+axSection.PlotBoxAspectRatio = [1 1 1];       % 1:1 in plot-box (so it matches axDiagram)
 
 axDiagram = uiaxes(detailGrid);
 axDiagram.Layout.Row = 2; axDiagram.Layout.Column = 2;
@@ -381,6 +390,8 @@ axDiagram.Title.String = 'Interaction Diagram';
 axDiagram.XLabel.String = 'Flexure moment';
 axDiagram.YLabel.String = 'Axial force';
 grid(axDiagram, 'on');
+axDiagram.DataAspectRatioMode = 'auto';       % free x/y scaling (diagram is not 1:1)
+axDiagram.PlotBoxAspectRatio = [1 1 1];       % <-- same plot-box ratio as axSection
 
 handles.storyField = storyField;
 handles.visBtn     = visBtn;
@@ -607,7 +618,7 @@ try
         otherwise
             error('Unknown engine "%s".', engineName);
     end
-
+    
     % --- Store results per group ---
     
     allResults = cell(1, nGroups);
@@ -708,10 +719,11 @@ try
     Ccx   = vis.Ccx;
     Ccy   = vis.Ccy;
     Lcond = vis.loadConditions;          % [nLoads_total x 4 x nStories]
+    
     diagram       = vis.bestDiagram{storyId};
     distrRebar    = vis.bestDistrRebar{storyId};
     barDiamList   = vis.bestListDiamRebar{storyId};
-
+    
     % --- Gamma (rotation) — exactly as in OptimDesignMSColPRCSym3DiamAgent ---
     Mux = Lcond(1,3,storyId);
     Muy = Lcond(1,4,storyId);
@@ -735,7 +747,7 @@ try
 
     resultsArea.Value = { ...
         sprintf('Visualized story %d (b=%.0f, h=%.0f mm)', storyId, b, h), ...
-        sprintf('  bar diam = %s', mat2str(vis.bestDiam3(storyId, :))), ...
+        sprintf('  bar diam = %s', mat2str(vis.bestDiam3(1, :))), ...
         sprintf('  n bars   = %s', mat2str(vis.bestRebarCols(storyId, :))), ...
         ''};
 
@@ -786,19 +798,23 @@ end
 function PlotUniAxRecSecRebarColsUI(axSection, axDiagram, ...
     CoordCorners, loadConditions, diagram, distrRebar, b, h, ...
     barDiamList, gamma, colnum)
-% Same as PlotUniAxRecSecRebarCols, but draws into supplied axes.
+% Same as PlotUniAxRecSecRebarCols, but draws into supplied axes
+% and adds legends to both panels.
 
-% ---- Section plot ----
-cla(axSection); hold(axSection, 'on');
+% =========================================================
+% ---- Section plot (left) ----
+% =========================================================
+cla(axSection);
+hold(axSection, 'on');
+
 CoordCorners(5,:) = CoordCorners(1,:);
 x = CoordCorners(:,1);  y = CoordCorners(:,2);
-plot(axSection, x, y, 'k');
-xlabel(axSection, 'Width');
-ylabel(axSection, 'Height');
-title(axSection, sprintf('Rectangular Column Cross-Section\nMS-Column section %d', colnum));
-axis(axSection, [-(b+20) b+20 -(h+5) h+5]);
 
-% Rebar by diameter (same color scheme as the original)
+% Section border (with DisplayName so it appears in the legend)
+plot(axSection, x, y, 'k', 'LineWidth', 1.5, ...
+    'DisplayName', 'Section borders');
+
+% ---- Rebar, grouped by diameter (same color scheme as original) ----
 diamList = [6 8 10 12 16 20 25 32 40 50];
 colors = [1 0 0; 0 0 1; 0.494 0.184 0.556; 0 0.7 0.7; 0 0 0; ...
           1 0 1; 0.635 0.078 0.184; 0.85 0.325 0.098; ...
@@ -807,26 +823,56 @@ for d = 1:numel(diamList)
     mask = (barDiamList(:) == diamList(d));
     if any(mask)
         plot(axSection, distrRebar(mask,1), distrRebar(mask,2), 'o', ...
-            'MarkerFaceColor', colors(d,:), 'MarkerEdgeColor', colors(d,:), ...
-            'DisplayName', sprintf('Bar Diam: %d', diamList(d)));
+            'MarkerFaceColor', colors(d,:), ...
+            'MarkerEdgeColor', colors(d,:), ...
+            'MarkerSize', 8, ...
+            'DisplayName', sprintf('Bar diam: %d mm', diamList(d)));
     end
 end
 
-% ---- Interaction diagram ----
-cla(axDiagram); hold(axDiagram, 'on');
-xd = diagram(:,2);  yd = diagram(:,1);
-plot(axDiagram, xd, yd, 'k', 'DisplayName', 'Nominal');
+xlabel(axSection, 'Width (mm)');
+ylabel(axSection, 'Height (mm)');
+title(axSection, sprintf('Rectangular Column Cross-Section\nMS-Column section %d', colnum));
+axis(axSection, [-(b+20) b+20 -(h+5) h+5]);
+grid(axSection, 'on');
+
+% Legend: section border + one entry per distinct diameter present
+
+legend(axSection, 'Location', 'northeast', 'FontSize', 8);
+hold(axSection, 'off');
+
+% =========================================================
+% ---- Interaction diagram (right) ----
+% =========================================================
+cla(axDiagram);
+hold(axDiagram, 'on');
+
+xd = diagram(:,2);
+yd = diagram(:,1);
+
+% Nominal interaction curve
+plot(axDiagram, xd, yd, 'k', 'LineWidth', 1.5, ...
+    'DisplayName', 'Nominal');
+
+% Load conditions (red dots)
 xcond = abs(loadConditions(:,3));
 ycond = loadConditions(:,2);
-plot(axDiagram, xcond, ycond, 'ro', 'MarkerFaceColor', 'red', ...
-    'DisplayName', 'Load Condition');
+plot(axDiagram, xcond, ycond, 'ro', ...
+    'MarkerFaceColor', 'red', 'MarkerEdgeColor', 'r', ...
+    'MarkerSize', 7, ...
+    'DisplayName', 'Load condition');
+
 npts = numel(yd);
 axis(axDiagram, [0 max([max(xcond)*1.2, diagram(fix(npts/2)+1,2)*2]) ...
-                  diagram(1,1) diagram(npts,1)]);
+                 diagram(1,1) diagram(npts,1)]);
 xlabel(axDiagram, 'Flexure moment');
 ylabel(axDiagram, 'Axial Force');
-title(axDiagram, sprintf('Interaction diagram - MS-Column %d\nRotation: %.1f', colnum, gamma));
+title(axDiagram, sprintf('Interaction diagram - MS-Column %d\nRotation: %.1f deg', colnum, gamma));
 grid(axDiagram, 'on');
+
+% Legend: nominal curve + load conditions
+legend(axDiagram, 'Location', 'northeast', 'FontSize', 8);
+hold(axDiagram, 'off');
 end
 
 function v = parseCSVNumeric(str)
