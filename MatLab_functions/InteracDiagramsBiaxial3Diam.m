@@ -109,7 +109,7 @@ for ax=1:2
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%% Eficiencies %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-loadConditions(:,3:4)=abs(loadConditions(:,3:4)); % by only consisering
+loadConditions(:,3:4)=abs(loadConditions(:,3:4)); % by only considering
                                                     % positive moments is
                                                     % enouth for symmetric
                                                     % designs -----------

@@ -347,7 +347,6 @@ resultsArea = uitextarea(resGrid, ...
 handles.resultsArea = resultsArea;
 
 % Rebar Detailing plot tab
-% Rebar Detailing plot tab
 detailTab = uitab(tabGroup, 'Title', 'Rebar Detailing');
 detailGrid = uigridlayout(detailTab, [2 2]);
 detailGrid.RowHeight = {40, '1x'};        % <-- thicker control row
@@ -374,30 +373,52 @@ visBtn = uibutton(ctrlGrid, 'Text', 'Visualize', ...
     'ButtonPushedFcn', @(src,evt) visualizeStory(fig));
 uilabel(ctrlGrid, 'Text', '');   % spacer
 
-% --- Row 2: two equal-size axes ---
+% --- Row 2: left = section; right = two stacked interaction diagrams ---
+% detailGrid is [2 2] with column widths {'1x','1x'} — but we need a
+% [2 x 2] sub-grid in the right column to place X-diagram on top of
+% the Y-diagram. So build a nested grid for the right column.
+
+% Left column: section plot
 axSection = uiaxes(detailGrid);
 axSection.Layout.Row = 2; axSection.Layout.Column = 1;
 axSection.Title.String = 'Optimum Rebar Detailing';
 axSection.XLabel.String = 'Width (mm)';
 axSection.YLabel.String = 'Height (mm)';
 grid(axSection, 'on');
-axSection.DataAspectRatio = [1 1 1];          % 1:1 in data units
-axSection.PlotBoxAspectRatio = [1 1 1];       % 1:1 in plot-box (so it matches axDiagram)
+axSection.DataAspectRatio = [1 1 1];
+axSection.PlotBoxAspectRatio = [1 1 1];
 
-axDiagram = uiaxes(detailGrid);
-axDiagram.Layout.Row = 2; axDiagram.Layout.Column = 2;
-axDiagram.Title.String = 'Interaction Diagram';
-axDiagram.XLabel.String = 'Flexure moment';
-axDiagram.YLabel.String = 'Axial force';
-grid(axDiagram, 'on');
-axDiagram.DataAspectRatioMode = 'auto';       % free x/y scaling (diagram is not 1:1)
-axDiagram.PlotBoxAspectRatio = [1 1 1];       % <-- same plot-box ratio as axSection
+% Right column: nested 2x1 grid for two diagrams
+diagPanel = uigridlayout(detailGrid, [2 1]);
+diagPanel.Layout.Row = 2; diagPanel.Layout.Column = 2;
+diagPanel.RowHeight    = {'1x', '1x'};
+diagPanel.ColumnWidth  = {'1x'};
+diagPanel.Padding      = [0 0 0 0];
+diagPanel.RowSpacing   = 4;
+diagPanel.BackgroundColor = get(fig, 'Color');
+
+axDiagramX = uiaxes(diagPanel);
+axDiagramX.Layout.Row = 1; axDiagramX.Layout.Column = 1;
+axDiagramX.Title.String = 'Interaction Diagram — X axis';
+axDiagramX.XLabel.String = 'Mux';
+axDiagramX.YLabel.String = 'Pu';
+grid(axDiagramX, 'on');
+axDiagramX.DataAspectRatioMode = 'auto';
+
+axDiagramY = uiaxes(diagPanel);
+axDiagramY.Layout.Row = 2; axDiagramY.Layout.Column = 1;
+axDiagramY.Title.String = 'Interaction Diagram — Y axis';
+axDiagramY.XLabel.String = 'Muy';
+axDiagramY.YLabel.String = 'Pu';
+grid(axDiagramY, 'on');
+axDiagramY.DataAspectRatioMode = 'auto';
 
 handles.storyField = storyField;
 handles.visBtn     = visBtn;
 handles.axSection  = axSection;
-handles.axDiagram  = axDiagram;
-handles.axDetail   = axSection;   % back-compat alias
+handles.axDiagramX = axDiagramX;
+handles.axDiagramY = axDiagramY;
+handles.axDetail   = axSection;   % alias
 
 fig.UserData = handles;
 
@@ -666,6 +687,41 @@ try
     vis.nStories       = nStories_g;     % <-- not nS
     vis.feasible       = ~isempty(Diam3) && any(Diam3(:) > 0);
 
+    % ---- Compute biaxial X and Y interaction diagrams per story ----
+    nStories_g = numel(b_g);
+    vis.bestDiagramX = cell(nStories_g, 1);
+    vis.bestDiagramY = cell(nStories_g, 1);
+    Es = handles.EField.Value * 1e3;   % GPa -> MPa
+    for st = 1:nStories_g
+        % Loads for this story, from the per-story slice of loadConditions
+        % Lcond is [nLoadsTotal x 4 x nS], dim3 = story.
+        % For InteracDiagramsBiaxial3Diam the format is [nLoads x 4]
+        % with columns [nLoad, Pu, Mux, Muy]. Take the loads for this story:
+        Lstory = Lstacked(:, :, st);                  % [nLoadsTotal x 4]
+
+        % The optimizer may have designed for a subset; use the same
+        % distrRebar / barDiamList that the optimizer produced for this
+        % story.  distrRebarSecs is a cell array (one per story).
+        if iscell(distrRebarSecs)
+            dReb = distrRebarSecs{st};
+        else
+            dReb = distrRebarSecs;                    % safety fallback
+        end
+        if iscell(barDiamList)
+            bDiam = barDiamList{st};
+        else
+            bDiam = barDiamList;
+        end
+
+        % Call the biaxial diagram generator
+        [diagAll, ~, ~, ~, ~, ~] = InteracDiagramsBiaxial3Diam( ...
+            b_g(st), h_g(st), Ccx, Es, 80, fcu_g(st), ...
+            bDiam(:), dReb, Lstory);
+
+        % diagAll = [npts x 3]: column 1 = P (axial), column 2 = Mx, column 3 = My
+        vis.bestDiagramX{st} = [diagAll(:,1), diagAll(:,2)];   % [P, Mx] for X diagram
+        vis.bestDiagramY{st} = [diagAll(:,1), diagAll(:,3)];   % [P, My] for Y diagram
+    end
 
     fig.UserData.lastResults = allResults;
     fig.UserData.vis = vis;
@@ -720,10 +776,11 @@ try
     Ccy   = vis.Ccy;
     Lcond = vis.loadConditions;          % [nLoads_total x 4 x nStories]
     
-    diagram       = vis.bestDiagram{storyId};
     distrRebar    = vis.bestDistrRebar{storyId};
     barDiamList   = vis.bestListDiamRebar{storyId};
-    
+    diagramX      = vis.bestDiagramX{storyId};   % [P, Mx] for X diagram
+    diagramY      = vis.bestDiagramY{storyId};   % [P, My] for Y diagram
+
     % --- Gamma (rotation) — exactly as in OptimDesignMSColPRCSym3DiamAgent ---
     Mux = Lcond(1,3,storyId);
     Muy = Lcond(1,4,storyId);
@@ -741,9 +798,9 @@ try
                     -0.5*b   0.5*h];
 
     % --- Draw into the two GUI axes ---
-    PlotUniAxRecSecRebarColsUI(handles.axSection, handles.axDiagram, ...
-        CoordCorners, Lcond, diagram, distrRebar, b, h, ...
-        barDiamList, gamma, storyId);
+    PlotUniAxRecSecRebarColsUI(handles.axSection, handles.axDiagramX, ...
+    handles.axDiagramY, CoordCorners, Lcond, diagramX, diagramY, ...
+    distrRebar, b, h, barDiamList, storyId);
 
     resultsArea.Value = { ...
         sprintf('Visualized story %d (b=%.0f, h=%.0f mm)', storyId, b, h), ...
@@ -795,84 +852,122 @@ function ucfactors = buildConstructionFactors(handles)
         'quantRebar',       quantRebar, ...
         'perfManRebar',     perfManRebar);
 end
-function PlotUniAxRecSecRebarColsUI(axSection, axDiagram, ...
-    CoordCorners, loadConditions, diagram, distrRebar, b, h, ...
-    barDiamList, gamma, colnum)
-% Same as PlotUniAxRecSecRebarCols, but draws into supplied axes
-% and adds legends to both panels.
+function PlotUniAxRecSecRebarColsUI(axSection, axDiagX, axDiagY, ...
+    CoordCorners, loadConditions, diagramX, diagramY, distrRebar, ...
+    b, h, barDiamList, colnum)
+% PlotUniAxRecSecRebarColsUI
+%   Left axes (axSection): rectangular cross-section with rebar layout
+%   Top-right axes (axDiagX): interaction diagram wrt local X-axis
+%   Bottom-right axes (axDiagY): interaction diagram wrt local Y-axis
+%
+%   diagramX, diagramY : [npts x 2] = [P, M] each (from InteracDiagramsBiaxial3Diam)
+%   loadConditions     : [nLoads x 4] = [nload, Pu, Mux, Muy]
+%   barDiamList        : [nBars x 1] diameters (mm)
+%   distrRebar         : [nBars x 2] local [x,y] coordinates
 
-% =========================================================
-% ---- Section plot (left) ----
-% =========================================================
-cla(axSection);
-hold(axSection, 'on');
+    %% ---- Colors ----
+    colFill   = [0.88 0.95 0.88];   % soft green for interaction diagram fill
+    colSecFill = [0.97 0.97 0.97];  % soft near-white for section fill
+    colCombo  = [0.9 0.1 0.1];      % red for load condition points
+    colCurve  = [0 0 0];            % black for the nominal curve
 
-CoordCorners(5,:) = CoordCorners(1,:);
-x = CoordCorners(:,1);  y = CoordCorners(:,2);
+    %% =========================================================
+    %% 1. Section plot
+    %% =========================================================
+    cla(axSection); hold(axSection, 'on');
 
-% Section border (with DisplayName so it appears in the legend)
-plot(axSection, x, y, 'k', 'LineWidth', 1.5, ...
-    'DisplayName', 'Section borders');
+    % --- Section fill (soft near-white) ---
+    xsec = CoordCorners([1:4, 1], 1);
+    ysec = CoordCorners([1:4, 1], 2);
+    patch(axSection, xsec, ysec, colSecFill, ...
+        'EdgeColor', 'k', 'LineWidth', 1.5, ...
+        'DisplayName', 'Section');
 
-% ---- Rebar, grouped by diameter (same color scheme as original) ----
-diamList = [6 8 10 12 16 20 25 32 40 50];
-colors = [1 0 0; 0 0 1; 0.494 0.184 0.556; 0 0.7 0.7; 0 0 0; ...
-          1 0 1; 0.635 0.078 0.184; 0.85 0.325 0.098; ...
-          0.466 0.674 0.188; 0.7 0 1];
-for d = 1:numel(diamList)
-    mask = (barDiamList(:) == diamList(d));
-    if any(mask)
-        plot(axSection, distrRebar(mask,1), distrRebar(mask,2), 'o', ...
-            'MarkerFaceColor', colors(d,:), ...
-            'MarkerEdgeColor', colors(d,:), ...
-            'MarkerSize', 8, ...
-            'DisplayName', sprintf('Bar diam: %d mm', diamList(d)));
+    % --- Rebar, grouped by diameter ---
+    diamList = [6 8 10 12 16 20 25 32 40 50];
+    colors = [1 0 0; 0 0 1; 0.494 0.184 0.556; 0 0.7 0.7; 0 0 0; ...
+              1 0 1; 0.635 0.078 0.184; 0.85 0.325 0.098; ...
+              0.466 0.674 0.188; 0.7 0 1];
+    for d = 1:numel(diamList)
+        mask = (barDiamList(:) == diamList(d));
+        if any(mask)
+            plot(axSection, distrRebar(mask,1), distrRebar(mask,2), 'o', ...
+                'MarkerFaceColor', colors(d,:), ...
+                'MarkerEdgeColor', colors(d,:), ...
+                'MarkerSize', 8, ...
+                'DisplayName', sprintf('Bar diam: %d mm', diamList(d)));
+        end
     end
+
+    xlabel(axSection, 'Width (mm)');
+    ylabel(axSection, 'Height (mm)');
+    title(axSection, sprintf('Rectangular Column Cross-Section\nMS-Column section %d', colnum));
+    axis(axSection, [-(b+20) b+20 -(h+5) h+5]);
+    grid(axSection, 'on');
+    legend(axSection, 'Location', 'northeast', 'FontSize', 8);
+    hold(axSection, 'off');
+
+    %% =========================================================
+    %% 2. X-axis interaction diagram (top-right)
+    %% =========================================================
+    plotInteraction(axDiagX, diagramX, ...
+        abs(loadConditions(:,3)), loadConditions(:,2), ...
+        colFill, colCurve, colCombo);
+    title(axDiagX, sprintf('Interaction diagram — X axis\nSection %d', colnum));
+    xlabel(axDiagX, 'Mux');
+    ylabel(axDiagX, 'Pu');
+    
+    %% =========================================================
+    %% 3. Y-axis interaction diagram (bottom-right)
+    %% =========================================================
+    plotInteraction(axDiagY, diagramY, ...
+        abs(loadConditions(:,4)), loadConditions(:,2), ...
+        colFill, colCurve, colCombo);
+    title(axDiagY, sprintf('Interaction diagram — Y axis\nSection %d', colnum));
+    xlabel(axDiagY, 'Muy');
+    ylabel(axDiagY, 'Pu');
 end
 
-xlabel(axSection, 'Width (mm)');
-ylabel(axSection, 'Height (mm)');
-title(axSection, sprintf('Rectangular Column Cross-Section\nMS-Column section %d', colnum));
-axis(axSection, [-(b+20) b+20 -(h+5) h+5]);
-grid(axSection, 'on');
+% -------------------------------------------------------------------------
+function plotInteraction(ax, diagram, Mload, Pload, colFill, colCurve, colCombo)
+% PLOTINTERACTION  Draw one interaction diagram with fill, curve, and
+% load-condition points.  diagram = [npts x 2] = [P, M] in the local axis.
 
-% Legend: section border + one entry per distinct diameter present
+    cla(ax); hold(ax, 'on');
 
-legend(axSection, 'Location', 'northeast', 'FontSize', 8);
-hold(axSection, 'off');
+    P  = diagram(:,1);   % axial
+    M  = diagram(:,2);   % moment
+    npts = numel(P);
 
-% =========================================================
-% ---- Interaction diagram (right) ----
-% =========================================================
-cla(axDiagram);
-hold(axDiagram, 'on');
+    % --- Soft green fill between the curve and the M=0 axis ---
+    patch(ax, [M(:).' fliplr(M(:).')], ...
+              [P(:).' fliplr(zeros(size(P)).')], ...
+              colFill, 'EdgeColor', 'none', ...
+              'DisplayName', 'Nominal');
 
-xd = diagram(:,2);
-yd = diagram(:,1);
+    % --- Nominal curve ---
+    plot(ax, M, P, 'k-', 'LineWidth', 1.5, ...
+        'DisplayName', 'Nominal');
 
-% Nominal interaction curve
-plot(axDiagram, xd, yd, 'k', 'LineWidth', 1.5, ...
-    'DisplayName', 'Nominal');
+    % --- Load condition points (red) ---
+    plot(ax, Mload, Pload, 'ro', ...
+        'MarkerFaceColor', 'r', 'MarkerEdgeColor', 'r', ...
+        'MarkerSize', 7, ...
+        'DisplayName', 'Load condition');
 
-% Load conditions (red dots)
-xcond = abs(loadConditions(:,3));
-ycond = loadConditions(:,2);
-plot(axDiagram, xcond, ycond, 'ro', ...
-    'MarkerFaceColor', 'red', 'MarkerEdgeColor', 'r', ...
-    'MarkerSize', 7, ...
-    'DisplayName', 'Load condition');
-
-npts = numel(yd);
-axis(axDiagram, [0 max([max(xcond)*1.2, diagram(fix(npts/2)+1,2)*2]) ...
-                 diagram(1,1) diagram(npts,1)]);
-xlabel(axDiagram, 'Flexure moment');
-ylabel(axDiagram, 'Axial Force');
-title(axDiagram, sprintf('Interaction diagram - MS-Column %d\nRotation: %.1f deg', colnum, gamma));
-grid(axDiagram, 'on');
-
-% Legend: nominal curve + load conditions
-legend(axDiagram, 'Location', 'northeast', 'FontSize', 8);
-hold(axDiagram, 'off');
+    % --- Axes limits ---
+        % Union of diagram M-range and load-condition M-range, with 10% margin
+    xmin = 0;
+    xmax = max([max(M), max(Mload(:))]) * 1.15;
+    ymin = min([min(P), min(Pload(:))]);
+    ymax = max([max(P), max(Pload(:))]);
+    yspan = ymax - ymin;
+    if yspan <= 0, yspan = 1; end
+    axis(ax, [xmin, xmax, ymin - 0.05*yspan, ymax + 0.05*yspan]);
+    
+    grid(ax, 'on');
+    legend(ax, 'Location', 'northeast', 'FontSize', 8);
+    hold(ax, 'off');
 end
 
 function v = parseCSVNumeric(str)
